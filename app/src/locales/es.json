@@ -1,0 +1,147 @@
+{
+  "app": {
+    "nombre": "NCS Lupa",
+    "lema": "Analizador de documentos según la Ley 21.719",
+    "garantias": "Privacidad",
+    "volver": "Volver"
+  },
+  "inicio": {
+    "titulo": "¿Qué desea analizar?",
+    "descripcion": "Elija una carpeta o varios archivos. NCS Lupa busca datos personales y le muestra un informe con lo que encontró.",
+    "arrastre": "Arrastre aquí una carpeta o archivos",
+    "arrastre_suelte": "Suelte para analizar",
+    "carpeta": "Elegir carpeta",
+    "archivos": "Elegir archivos",
+    "formatos": "Formatos: PDF, Word, Excel, CSV y texto.",
+    "tipos_archivos": "Documentos",
+    "local": "Todo se analiza en este equipo. NCS Lupa no se conecta a internet.",
+    "como_se": "¿Cómo sé que no envía nada?",
+    "error": "No se pudo completar el análisis: {detalle}"
+  },
+  "analizando": {
+    "titulo": "Analizando",
+    "progreso": "{hechos} de {total} archivos",
+    "preparando": "Preparando el análisis",
+    "archivo_actual": "Archivo actual",
+    "barra": "Avance del análisis",
+    "cancelar": "Cancelar",
+    "cancelando": "Cancelando"
+  },
+  "resultados": {
+    "titulo": "Resultados",
+    "otra": "Analizar otra carpeta",
+    "resumen": "Resumen",
+    "tarjeta": {
+      "analizados": "Archivos analizados",
+      "con_hallazgos": "Con datos personales",
+      "alto": "Riesgo alto",
+      "medio": "Riesgo medio",
+      "bajo": "Riesgo bajo",
+      "no_analizados": "No analizados",
+      "otros": "Otros formatos (no se leen)"
+    },
+    "filtro_nivel": "Nivel",
+    "filtro_categoria": "Categoría",
+    "todos": "Todos",
+    "todas": "Todas",
+    "tabla": "Archivos analizados",
+    "col_archivo": "Archivo",
+    "col_nivel": "Nivel",
+    "col_hallazgos": "Hallazgos",
+    "ordenar": "Ordenar por {columna}",
+    "sin_filas": "Ningún archivo coincide con el filtro.",
+    "elegir": "Ver detalle de {archivo}",
+    "sin_seleccion": "Elija un archivo de la tabla para ver el detalle.",
+    "detalle": "Detalle",
+    "ruta": "Ubicación del archivo",
+    "regla": "Motivo del nivel",
+    "confianza": "Confianza {valor}",
+    "cantidad": "{cantidad} hallazgos, {distintos} distintos",
+    "ejemplos": "Ejemplos enmascarados",
+    "sin_hallazgos_archivo": "No se encontraron datos personales en este archivo.",
+    "paginas_sin_texto": "Páginas sin texto (posible imagen escaneada, no se pudieron leer): {paginas}",
+    "mostrar": "Mostrar en carpeta",
+    "no_analizados": "Archivos que no se pudieron analizar",
+    "no_analizados_vacio": "Todos los archivos compatibles se analizaron.",
+    "aviso_otros": "Hay archivos de otros formatos que NCS Lupa no lee."
+  },
+  "exportar": {
+    "titulo": "Guardar informe",
+    "aviso": "Los nombres de archivos y carpetas aparecen sin enmascarar en el informe. Revíselos antes de compartirlo.",
+    "pdf": "Informe en PDF",
+    "html": "Informe en HTML",
+    "csv": "Hallazgos en CSV",
+    "inventario": "Inventario en CSV",
+    "filtro_pdf": "Documento PDF",
+    "filtro_html": "Página HTML",
+    "filtro_csv": "Hoja CSV",
+    "guardado": "Informe guardado.",
+    "error": "No se pudo guardar: {detalle}"
+  },
+  "nivel": {
+    "Alto": "Alto",
+    "Medio": "Medio",
+    "Bajo": "Bajo",
+    "SinHallazgos": "Sin hallazgos"
+  },
+  "confianza": {
+    "Alta": "alta",
+    "Media": "media"
+  },
+  "categoria": {
+    "Rut": "RUT",
+    "Correo": "correo electrónico",
+    "Telefono": "teléfono",
+    "Tarjeta": "tarjeta de pago",
+    "CuentaBancaria": "cuenta bancaria",
+    "Direccion": "dirección",
+    "FechaNacimiento": "fecha de nacimiento",
+    "Nombre": "nombre",
+    "Patente": "patente",
+    "Salud": "salud",
+    "Biometrico": "biométricos",
+    "OrigenEtnico": "origen étnico",
+    "VidaSexual": "vida sexual",
+    "Sindical": "afiliación sindical",
+    "Politica": "opiniones políticas",
+    "Religion": "creencias religiosas",
+    "Socioeconomico": "situación socioeconómica",
+    "Nna": "niños, niñas o adolescentes"
+  },
+  "ubicacion": {
+    "pagina": "pág. {n}",
+    "parrafo": "párr. {n}",
+    "fila": "fila {fila}",
+    "fila_hoja": "hoja {hoja}, fila {fila}",
+    "linea": "línea {n}"
+  },
+  "motivo": {
+    "Protegido": "protegido con clave",
+    "DemasiadoGrande": "demasiado grande (más de 200 MB)",
+    "Ilegible": "no se pudo leer: {razon}"
+  },
+  "garantias": {
+    "capa_sistema_verificada": false,
+    "titulo": "Cómo sé que no envía nada",
+    "intro": "Estas son las garantías que se pueden comprobar hoy. Ninguna depende de que usted confíe en nosotros.",
+    "capas": {
+      "sin_codigo": "No hay código de red. La aplicación no incluye ninguna biblioteca de conexión a internet, y esto se puede auditar en el código fuente.",
+      "csp": "La interfaz no puede contactar orígenes externos: su política de seguridad no admite ninguna dirección de internet.",
+      "sandbox": "El sandbox de macOS limita el acceso a archivos a lo que usted elige con el diálogo o arrastrando.",
+      "abierto": "Es software libre (AGPL-3.0-or-later): cualquiera puede revisar el código.",
+      "avion": "Funciona sin conexión. Puede probarlo en modo avión.",
+      "cortafuegos": "Un tercero puede verificarlo: un cortafuegos de aplicaciones, como LuLu, muestra que NCS Lupa no intenta conectarse.",
+      "sistema": "El sistema bloquea la red."
+    },
+    "verificar": "Compruébelo usted mismo",
+    "paso_firma": "Permisos de la aplicación firmados. Ejecute este comando en la Terminal:",
+    "comando_firma": "codesign -d --entitlements - \"/Applications/NCS Lupa.app\"",
+    "paso_codigo": "Código fuente (cópielo en su navegador):",
+    "url_codigo": "https://github.com/ncsconsulting-develops/ncs-lupa",
+    "paso_avion": "Prueba del modo avión: desactive el wifi y el cable de red, abra NCS Lupa y analice una carpeta. El resultado es el mismo.",
+    "copiar": "Copiar",
+    "copiado": "Copiado",
+    "copiar_firma": "Copiar el comando de verificación",
+    "copiar_codigo": "Copiar la dirección del código fuente"
+  }
+}

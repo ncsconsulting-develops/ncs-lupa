@@ -23,3 +23,7 @@ serde_json.workspace = true
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
+ncs-lupa-core = { path = "../../crates/ncs-lupa-core" }
+
+[dev-dependencies]
+tempfile = "3"
