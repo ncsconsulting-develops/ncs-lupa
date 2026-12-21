@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 NCS Developer
+//! Lectores de formatos: convierten un archivo en `Fragmento`s para los detectores.
+//!
+//! Los mensajes de `Motivo::Ilegible` son siempre razones técnicas fijas: nunca contienen
+//! texto del documento.
+
+mod docx;
+mod pdf;
+mod planilla;
+mod texto;
+
+use crate::modelo::{Fragmento, Motivo, Ubicacion};
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::path::Path;
+
+/// Límite de tamaño: 200 MB.
+pub const LIMITE_BYTES: u64 = 200 * 1024 * 1024;
+/// Largo máximo de un fragmento de texto corrido (párrafos y líneas).
+pub(crate) const MAX_FRAGMENTO: usize = 2000;
+/// Firma de un contenedor OLE2/CFB: así se guardan los Office cifrados.
+const FIRMA_OLE: [u8; 4] = [0xD0, 0xCF, 0x11, 0xE0];
+
+#[derive(Debug)]
+pub enum Lectura {
+    Texto { fragmentos: Vec<Fragmento>, paginas_sin_texto: Vec<u32> },
+    NoAnalizado(Motivo),
+    NoSoportado,
+}
+
+pub(crate) fn ilegible(razon: &str) -> Lectura {
+    Lectura::NoAnalizado(Motivo::Ilegible(razon.to_string()))
+}
+
+/// Lee `ruta` según su extensión (sin distinguir mayúsculas). No entra en pánico.
+pub fn leer(ruta: &Path) -> Lectura {
+    let ext = ruta.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).unwrap_or_default();
+    if !matches!(ext.as_str(), "pdf" | "docx" | "xlsx" | "xlsm" | "xls" | "ods" | "csv" | "txt") {
+        return Lectura::NoSoportado;
+    }
+    let meta = match std::fs::metadata(ruta) {
+        Ok(m) if m.is_file() => m,
+        Ok(_) => return ilegible("no es un archivo"),
+        Err(_) => return ilegible("no se pudo acceder al archivo"),
+    };
+    if meta.len() > LIMITE_BYTES {
+        return Lectura::NoAnalizado(Motivo::DemasiadoGrande);
+    }
+    // Office moderno cifrado con clave: contenedor OLE2 en vez de ZIP.
+    if matches!(ext.as_str(), "docx" | "xlsx" | "xlsm" | "ods") && empieza_con_ole(ruta) {
+        return Lectura::NoAnalizado(Motivo::Protegido);
+    }
+    let r = catch_unwind(AssertUnwindSafe(|| match ext.as_str() {
+        "pdf" => pdf::leer(ruta),
+        "docx" => docx::leer(ruta),
+        "xlsx" | "xlsm" | "xls" | "ods" => planilla::leer(ruta, &ext),
+        "csv" => texto::leer_csv(ruta),
+        _ => texto::leer_txt(ruta),
+    }));
+    r.unwrap_or_else(|_| ilegible("fallo interno del lector"))
+}
+
+fn empieza_con_ole(ruta: &Path) -> bool {
+    use std::io::Read;
+    let mut b = [0u8; 4];
+    std::fs::File::open(ruta).and_then(|mut f| f.read_exact(&mut b)).is_ok() && b == FIRMA_OLE
+}
+
+/// `"Enc1: v1 | Enc2: v2"`; omite celdas vacías. `None` si la fila no tiene contenido.
+pub(crate) fn fila_a_texto(encabezados: &[String], celdas: &[String]) -> Option<String> {
+    let mut partes = Vec::new();
+    for (i, c) in celdas.iter().enumerate() {
+        let v = c.trim();
+        if v.is_empty() {
+            continue;
+        }
+        match encabezados.get(i).map(|h| h.trim()).filter(|h| !h.is_empty()) {
+            Some(h) => partes.push(format!("{h}: {v}")),
+            None => partes.push(v.to_string()),
+        }
+    }
+    if partes.is_empty() { None } else { Some(partes.join(" | ")) }
+}
+
+/// Agrupa elementos numerados consecutivos en fragmentos de hasta `MAX_FRAGMENTO` caracteres,
+/// unidos con salto de línea. La ubicación es la del primer elemento del grupo.
+pub(crate) fn agrupar(items: Vec<(u32, String)>, ubic: fn(u32) -> Ubicacion) -> Vec<Fragmento> {
+    let mut out = Vec::new();
+    let mut idx = 0u32;
+    let mut buf = String::new();
+    let mut largo = 0usize;
+    let vaciar = |out: &mut Vec<Fragmento>, buf: &mut String, largo: &mut usize, idx: u32| {
+        if !buf.is_empty() {
+            out.push(Fragmento { ubicacion: ubic(idx), texto: std::mem::take(buf) });
+            *largo = 0;
+        }
+    };
+    for (n, t) in items {
+        let t = t.trim();
+        if t.is_empty() {
+            continue;
+        }
+        // Un solo elemento más largo que el límite se parte en trozos.
+        let chars: Vec<char> = t.chars().collect();
+        for trozo in chars.chunks(MAX_FRAGMENTO) {
+            let l = trozo.len();
+            if !buf.is_empty() && largo + 1 + l > MAX_FRAGMENTO {
+                vaciar(&mut out, &mut buf, &mut largo, idx);
+            }
+            if buf.is_empty() {
+                idx = n;
+            } else {
+                buf.push('\n');
+                largo += 1;
+            }
+            buf.extend(trozo);
+            largo += l;
+        }
+    }
+    vaciar(&mut out, &mut buf, &mut largo, idx);
+    out
+}

@@ -3,6 +3,7 @@
 //! Motor de análisis de NCS Lupa.
 
 pub mod detectar;
+pub mod leer;
 pub mod mascara;
 pub mod modelo;
 pub mod reglas;

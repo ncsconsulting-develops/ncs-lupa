@@ -10,3 +10,12 @@ authors.workspace = true
 serde = { version = "1", features = ["derive"] }
 regex = "1"
 toml = "0.8"
+mupdf = { version = "0.8.0", default-features = false, features = ["img", "svg", "html", "base14-fonts"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
+quick-xml = "0.37"
+calamine = { version = "0.38", default-features = false }
+encoding_rs = "0.8"
+
+[dev-dependencies]
+rust_xlsxwriter = "0.9"
+tempfile = "3"

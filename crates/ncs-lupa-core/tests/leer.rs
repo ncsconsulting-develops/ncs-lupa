@@ -1,0 +1,187 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 NCS Developer
+mod comun;
+use comun::*;
+use ncs_lupa_core::leer::{Lectura, leer};
+use ncs_lupa_core::modelo::{Categoria, Fragmento, Motivo, Ubicacion};
+use ncs_lupa_core::{Reglas, detectar};
+
+fn frags(l: Lectura) -> (Vec<Fragmento>, Vec<u32>) {
+    match l {
+        Lectura::Texto { fragmentos, paginas_sin_texto } => (fragmentos, paginas_sin_texto),
+        otro => panic!("se esperaba texto: {otro:?}"),
+    }
+}
+
+fn todo(fs: &[Fragmento]) -> String {
+    fs.iter().map(|f| f.texto.as_str()).collect::<Vec<_>>().join("\n")
+}
+
+#[test]
+fn txt_utf8_con_bom() {
+    let mut b = vec![0xEF, 0xBB, 0xBF];
+    b.extend_from_slice("Línea uno\nSegunda línea Ñuñoa".as_bytes());
+    let (_d, r) = tmp("a.txt", &b);
+    let (f, _) = frags(leer(&r));
+    let t = todo(&f);
+    assert!(!t.starts_with('\u{feff}'));
+    assert!(t.contains("Ñuñoa") && t.contains("Línea uno"));
+    assert!(f.iter().any(|x| x.ubicacion == Ubicacion::Linea(1)));
+}
+
+#[test]
+fn csv_windows_1252() {
+    let (bytes, _, _) = encoding_rs::WINDOWS_1252.encode("Nombre;Domicilio\nAna Soto;Av. Grecia 1234, Peñalolén\n");
+    let (_d, r) = tmp("a.csv", &bytes);
+    let (f, _) = frags(leer(&r));
+    assert!(todo(&f).contains("Peñalolén"), "{f:?}");
+    let reglas = Reglas::cargar();
+    let hs: Vec<_> = f.iter().flat_map(|x| detectar(x, &reglas)).collect();
+    assert!(hs.iter().any(|h| h.categoria == Categoria::Direccion), "{hs:?}");
+}
+
+#[test]
+fn csv_filas_con_encabezado() {
+    let rut = rut_valido(12345678);
+    for sep in [';', ',', '\t'] {
+        let c = format!("Nombre{sep}RUT\nAna Soto{sep}{rut}\n");
+        let (_d, r) = tmp("a.csv", c.as_bytes());
+        let (f, _) = frags(leer(&r));
+        assert_eq!(f.len(), 1, "{f:?}");
+        assert_eq!(f[0].texto, format!("Nombre: Ana Soto | RUT: {rut}"));
+        assert_eq!(f[0].ubicacion, Ubicacion::Fila { hoja: String::new(), fila: 2 });
+    }
+}
+
+#[test]
+fn csv_comillas_y_filas_vacias() {
+    let c = "A,B\n\n\"x, y\",\"linea1\nlinea2\"\n\"dice \"\"hola\"\"\",z\n";
+    let (_d, r) = tmp("a.csv", c.as_bytes());
+    let (f, _) = frags(leer(&r));
+    assert_eq!(f.len(), 2, "{f:?}");
+    assert_eq!(f[0].texto, "A: x, y | B: linea1\nlinea2");
+    assert_eq!(f[0].ubicacion, Ubicacion::Fila { hoja: String::new(), fila: 3 });
+    assert_eq!(f[1].texto, "A: dice \"hola\" | B: z");
+    assert_eq!(f[1].ubicacion, Ubicacion::Fila { hoja: String::new(), fila: 4 });
+}
+
+#[test]
+fn docx_parrafos_y_tablas() {
+    let b = docx_con_tabla(&["Primer párrafo", "Segundo"], &[&["Nombre", "Ana Soto"], &["Correo", "ana@ejemplo.cl"]]);
+    let (_d, r) = tmp("a.docx", &b);
+    let (f, _) = frags(leer(&r));
+    let t = todo(&f);
+    for s in ["Primer párrafo", "Segundo", "Ana Soto", "ana@ejemplo.cl"] {
+        assert!(t.contains(s), "{s}");
+    }
+    assert_eq!(f[0].ubicacion, Ubicacion::Parrafo(1));
+}
+
+#[test]
+fn docx_fragmentos_de_hasta_2000_caracteres() {
+    let largo = "palabra ".repeat(40); // 320 caracteres
+    let ps: Vec<&str> = (0..20).map(|_| largo.as_str()).collect();
+    let (_d, r) = tmp("a.docx", &docx(&ps));
+    let (f, _) = frags(leer(&r));
+    assert!(f.len() >= 3, "{}", f.len());
+    assert!(f.iter().all(|x| x.texto.chars().count() <= 2000));
+    assert_eq!(f[0].ubicacion, Ubicacion::Parrafo(1));
+    assert!(matches!(f[1].ubicacion, Ubicacion::Parrafo(n) if n > 1));
+}
+
+#[test]
+fn xlsx_varias_hojas() {
+    let a: &[&[&str]] = &[&["Nombre", "Correo"], &["Ana", "ana@ejemplo.cl"]];
+    let b: &[&[&str]] = &[&[], &["Ciudad", "Pais"], &["Ñuñoa", "Chile"], &[], &["Rancagua", "Chile"]];
+    let (_d, r) = tmp("a.xlsx", &xlsx_hojas(&[("Clientes", a), ("Otra", b)]));
+    let (f, _) = frags(leer(&r));
+    assert_eq!(f.len(), 3, "{f:?}");
+    assert_eq!(f[0].texto, "Nombre: Ana | Correo: ana@ejemplo.cl");
+    assert_eq!(f[0].ubicacion, Ubicacion::Fila { hoja: "Clientes".into(), fila: 2 });
+    assert_eq!(f[1].texto, "Ciudad: Ñuñoa | Pais: Chile");
+    assert_eq!(f[1].ubicacion, Ubicacion::Fila { hoja: "Otra".into(), fila: 3 });
+    assert_eq!(f[2].ubicacion, Ubicacion::Fila { hoja: "Otra".into(), fila: 5 });
+}
+
+#[test]
+fn ods_basico() {
+    let h: &[&[&str]] = &[&["Nombre", "Telefono"], &["Ana", "+56 9 1234 5678"]];
+    let (_d, r) = tmp("a.ods", &ods(&[("Datos", h)]));
+    let (f, _) = frags(leer(&r));
+    assert_eq!(f.len(), 1, "{f:?}");
+    assert_eq!(f[0].texto, "Nombre: Ana | Telefono: +56 9 1234 5678");
+    assert_eq!(f[0].ubicacion, Ubicacion::Fila { hoja: "Datos".into(), fila: 2 });
+}
+
+#[test]
+fn pdf_paginas() {
+    let (_d, r) = tmp("a.pdf", &pdf(&["Hola mundo uno", "Pagina dos texto"]));
+    let (f, sin) = frags(leer(&r));
+    assert!(sin.is_empty());
+    assert_eq!(f.len(), 2);
+    assert_eq!(f[0].ubicacion, Ubicacion::Pagina(1));
+    assert!(f[0].texto.contains("Hola mundo uno"));
+    assert_eq!(f[1].ubicacion, Ubicacion::Pagina(2));
+}
+
+#[test]
+fn pdf_pagina_sin_texto() {
+    let (_d, r) = tmp("a.pdf", &pdf(&["Con texto suficiente", ""]));
+    let (f, sin) = frags(leer(&r));
+    assert_eq!(sin, vec![2]);
+    assert!(f.iter().all(|x| x.ubicacion != Ubicacion::Pagina(2)));
+}
+
+#[test]
+fn pdf_con_clave_es_protegido() {
+    let (_d, r) = tmp("a.pdf", &pdf_con_clave(&["secreto"], "clave"));
+    assert!(matches!(leer(&r), Lectura::NoAnalizado(Motivo::Protegido)));
+}
+
+#[test]
+fn office_cifrado() {
+    let mut b = vec![0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
+    b.extend_from_slice(&[0u8; 64]);
+    for n in ["a.docx", "a.xlsx"] {
+        let (_d, r) = tmp(n, &b);
+        assert!(matches!(leer(&r), Lectura::NoAnalizado(Motivo::Protegido)), "{n}");
+    }
+}
+
+#[test]
+fn archivo_corrupto() {
+    for n in ["a.pdf", "a.docx", "a.xlsx", "a.ods", "a.xls"] {
+        let (_d, r) = tmp(n, b"esto no es un documento SECRETO 12.345.678-5");
+        match leer(&r) {
+            Lectura::NoAnalizado(Motivo::Ilegible(m)) => assert!(!m.contains("SECRETO") && !m.contains("12.345"), "{m}"),
+            otro => panic!("{n}: {otro:?}"),
+        }
+    }
+}
+
+#[test]
+fn extension_desconocida() {
+    let (_d, r) = tmp("a.exe", b"x");
+    assert!(matches!(leer(&r), Lectura::NoSoportado));
+    let (_d, r) = tmp("sin_extension", b"x");
+    assert!(matches!(leer(&r), Lectura::NoSoportado));
+}
+
+#[test]
+fn extension_en_mayusculas() {
+    let (_d, r) = tmp("A.TXT", b"hola");
+    assert!(matches!(leer(&r), Lectura::Texto { .. }));
+}
+
+#[test]
+fn archivo_inexistente_no_entra_en_panico() {
+    let r = std::path::Path::new("/no/existe/a.txt");
+    assert!(matches!(leer(r), Lectura::NoAnalizado(Motivo::Ilegible(_))));
+}
+
+#[test]
+fn demasiado_grande_sin_abrirlo() {
+    let (_d, r) = tmp("a.txt", b"x");
+    std::fs::OpenOptions::new().write(true).open(&r).unwrap().set_len(200 * 1024 * 1024 + 1).unwrap();
+    assert!(matches!(leer(&r), Lectura::NoAnalizado(Motivo::DemasiadoGrande)));
+}
