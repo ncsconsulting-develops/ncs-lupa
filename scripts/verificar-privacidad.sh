@@ -1,0 +1,171 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 NCS Developer
+# Guardia de privacidad: comprueba que NCS Lupa no tiene código de red.
+# Uso: bash scripts/verificar-privacidad.sh [ruta/a/NCS Lupa.app]
+# Sale 0 e imprime "PRIVACIDAD OK", o sale 1 listando cada falla.
+# Compatible con bash 3.2 y herramientas BSD de macOS.
+set -uo pipefail
+
+RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$RAIZ" || exit 1
+# shellcheck source=scripts/entorno.sh
+source "$RAIZ/scripts/entorno.sh"
+
+APP="${1:-}"
+FALLAS=0
+
+fallo() {
+  FALLAS=$((FALLAS + 1))
+  echo "FALLA: $*" >&2
+}
+
+sangrar() { sed 's/^/    /' >&2; }
+
+TAURI_DIR="app/src-tauri"
+CONF="$TAURI_DIR/tauri.conf.json"
+CAPS="$TAURI_DIR/capabilities/default.json"
+
+# 1. cargo-deny: bans (crates y plugins de red) y licencias.
+echo "[1/8] cargo deny (bans y licencias)"
+if ! command -v cargo-deny >/dev/null 2>&1; then
+  fallo "cargo-deny no está instalado. Instalalo con: cargo install cargo-deny --locked"
+else
+  if ! SALIDA="$(cargo deny check bans licenses 2>&1)"; then
+    fallo "cargo deny check bans licenses falló:"
+    printf '%s\n' "$SALIDA" | sangrar
+  fi
+fi
+
+# 2. tokio no debe tener la feature `net` (macOS y el grafo por defecto).
+echo "[2/8] tokio sin la feature net"
+for destino in "" "aarch64-apple-darwin" "x86_64-apple-darwin"; do
+  if [ -n "$destino" ]; then
+    ARBOL="$(cargo tree -e features -i tokio --target "$destino" 2>&1)"
+  else
+    ARBOL="$(cargo tree -e features -i tokio 2>&1)"
+  fi
+  RC=$?
+  if [ "$RC" -ne 0 ]; then
+    # Si tokio no está en el grafo del destino, no hay feature que revisar.
+    if printf '%s' "$ARBOL" | grep -q 'did not match any packages'; then
+      continue
+    fi
+    fallo "cargo tree falló (${destino:-destino por defecto}): $ARBOL"
+    continue
+  fi
+  if printf '%s\n' "$ARBOL" | grep -Eq 'tokio feature "net"'; then
+    fallo "tokio tiene la feature \"net\" (${destino:-destino por defecto}); revisar con: cargo tree -e features -i tokio"
+  fi
+done
+
+# 3. tauri.conf.json: sin plugins y CSP sin orígenes http(s) externos.
+echo "[3/8] tauri.conf.json (plugins y CSP)"
+if ! SALIDA="$(python3 -I - "$CONF" <<'PY'
+import json, re, sys
+conf = json.load(open(sys.argv[1], encoding="utf-8"))
+errores = []
+if "plugins" in conf:
+    errores.append('tauri.conf.json tiene un bloque "plugins"')
+seg = conf.get("app", {}).get("security", {})
+if not seg.get("csp"):
+    errores.append("tauri.conf.json no define app.security.csp")
+for clave in ("csp", "devCsp"):
+    valor = seg.get(clave)
+    if not isinstance(valor, str):
+        continue
+    resto = valor.replace("http://ipc.localhost", "")
+    if re.search(r"https?://", resto):
+        errores.append(f"la CSP ({clave}) contiene un origen http(s) distinto de http://ipc.localhost")
+for e in errores:
+    print(e)
+sys.exit(1 if errores else 0)
+PY
+)"; then
+  while IFS= read -r linea; do [ -n "$linea" ] && fallo "$linea"; done <<<"$SALIDA"
+fi
+
+# 4. capabilities: exactamente los 4 permisos de la tarea 1.
+echo "[4/8] capabilities/default.json"
+if ! SALIDA="$(python3 -I - "$CAPS" <<'PY'
+import json, sys
+esperados = sorted(["core:default", "dialog:allow-open", "dialog:allow-save", "opener:allow-reveal-item-in-dir"])
+cap = json.load(open(sys.argv[1], encoding="utf-8"))
+reales = sorted(p if isinstance(p, str) else json.dumps(p, sort_keys=True) for p in cap.get("permissions", []))
+if reales != esperados:
+    print("permisos distintos de los 4 esperados. Esperados: %s. Encontrados: %s" % (esperados, reales))
+    sys.exit(1)
+PY
+)"; then
+  fallo "$CAPS: $SALIDA"
+fi
+
+# 5. package.json: dependencias de ejecución dentro de la lista permitida.
+echo "[5/8] app/package.json (dependencias)"
+if ! SALIDA="$(python3 -I - app/package.json <<'PY'
+import json, sys
+permitidas = {"@tauri-apps/api", "@tauri-apps/plugin-dialog", "@tauri-apps/plugin-opener", "react", "react-dom"}
+pkg = json.load(open(sys.argv[1], encoding="utf-8"))
+extra = []
+for seccion in ("dependencies", "optionalDependencies", "peerDependencies"):
+    extra += [k for k in pkg.get(seccion, {}) if k not in permitidas]
+if extra:
+    print("dependencias de ejecución no permitidas: " + ", ".join(sorted(set(extra))))
+    sys.exit(1)
+PY
+)"; then
+  fallo "app/package.json: $SALIDA"
+fi
+
+# 6. Interfaz sin APIs de red.
+echo "[6/8] app/src sin APIs de red"
+if SALIDA="$(grep -rnE 'fetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|navigator\.connection' app/src 2>/dev/null)"; then
+  fallo "app/src usa APIs de red:"
+  printf '%s\n' "$SALIDA" | sangrar
+fi
+
+# 7. Rust sin sockets fuera de la sonda.
+echo "[7/8] Rust sin std::net, TcpStream ni UdpSocket"
+if SALIDA="$(grep -rnE 'std::net|TcpStream|UdpSocket' --include='*.rs' --exclude='prueba_red.rs' \
+    "$TAURI_DIR/src" "$TAURI_DIR/build.rs" crates 2>/dev/null)"; then
+  fallo "código Rust con sockets fuera de prueba_red.rs:"
+  printf '%s\n' "$SALIDA" | sangrar
+fi
+
+# 8. Entitlements del .app firmado (solo si se pasa uno).
+echo "[8/8] entitlements del .app"
+if [ -z "$APP" ]; then
+  echo "    (sin .app: se omite)"
+elif [ ! -d "$APP" ]; then
+  fallo "no existe el .app: $APP"
+else
+  if ! XML="$(codesign -d --entitlements :- "$APP" 2>/dev/null)" || [ -z "$XML" ]; then
+    fallo "no se pudieron leer los entitlements de $APP (¿está firmado?)"
+  else
+    if ! SALIDA="$(printf '%s' "$XML" | plutil -convert json -o - - 2>&1 | python3 -I -c '
+import json, sys
+claves = set(json.load(sys.stdin).keys())
+esperadas = {
+    "com.apple.security.app-sandbox",
+    "com.apple.security.files.user-selected.read-write",
+    "com.apple.security.network.client",
+}
+errores = []
+for k in sorted(esperadas - claves):
+    errores.append("falta el entitlement " + k)
+for k in sorted(claves - esperadas):
+    errores.append("entitlement no permitido: " + k)
+for e in errores:
+    print(e)
+sys.exit(1 if errores else 0)
+' 2>&1)"; then
+      while IFS= read -r linea; do [ -n "$linea" ] && fallo "$APP: $linea"; done <<<"$SALIDA"
+    fi
+  fi
+fi
+
+if [ "$FALLAS" -gt 0 ]; then
+  echo "PRIVACIDAD FALLÓ: $FALLAS falla(s)" >&2
+  exit 1
+fi
+echo "PRIVACIDAD OK"

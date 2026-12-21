@@ -1,5 +1,26 @@
 [graph]
 all-features = false
+# v1 es solo para macOS: tauri trae reqwest/hyper únicamente en Windows y Linux,
+# así que el grafo se evalúa solo para los destinos de macOS.
+targets = ["aarch64-apple-darwin", "x86_64-apple-darwin"]
+
+[bans]
+multiple-versions = "allow"
+deny = [
+  { crate = "reqwest" },
+  { crate = "ureq" },
+  { crate = "hyper" },
+  { crate = "native-tls" },
+  { crate = "rustls" },
+  { crate = "openssl" },
+  { crate = "openssl-sys" },
+  { crate = "curl" },
+  { crate = "curl-sys" },
+  { crate = "tauri-plugin-http" },
+  { crate = "tauri-plugin-updater" },
+  { crate = "tauri-plugin-shell" },
+  { crate = "tauri-plugin-process" },
+]
 
 [licenses]
 allow = [
