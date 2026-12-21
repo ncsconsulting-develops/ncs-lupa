@@ -39,10 +39,19 @@ pub fn enmascarar(c: Categoria, valor: &str) -> String {
         },
         Categoria::Telefono => {
             let d = digitos(valor);
-            let u = ultimos(&d, 4);
+            // Con prefijo (11 dígitos) se quita el 56; sin él, el número nacional ya son 9.
+            let nac = if d.len() == 11 { d.strip_prefix("56").unwrap_or(&d) } else { &d[..] };
+            let u = ultimos(nac, 4);
             let (a, b) = u.split_at(u.len().saturating_sub(2));
-            let movil = d.strip_prefix("56").unwrap_or(&d).starts_with('9');
-            let pre = if movil { "+56 9" } else { "+56 *" };
+            let pre = if nac.starts_with('9') {
+                "+56 9".to_string()
+            } else if nac.starts_with('2') {
+                "+56 2".to_string()
+            } else if nac.len() >= 2 {
+                format!("+56 {}", &nac[..2])
+            } else {
+                "+56 *".to_string()
+            };
             format!("{pre} **** {a} {b}")
         }
         Categoria::Tarjeta => format!("**** **** **** {}", ultimos(&digitos(valor), 4)),

@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 NCS Developer
+#
+# Vocabulario y contextos del motor: son datos, no código.
+# Las comparaciones ignoran mayúsculas y tildes (la ñ cuenta como n).
+
+contexto_telefono = [
+  "tel", "tel.", "telefono", "tlf", "fono", "celular", "cel", "cel.", "movil", "whatsapp",
+  "fijo", "phone", "contacto", "llamar", "llamenos",
+]
+
+contexto_cuenta = [
+  "cuenta", "cta", "cta.", "cuenta corriente", "cuenta vista", "cuenta rut", "cuenta de ahorro",
+  "n° de cuenta", "numero de cuenta", "nro de cuenta", "transferir a", "deposito en", "abono en",
+]
+
+bancos = [
+  "banco", "banco estado", "bancoestado", "banco de chile", "santander", "bci", "itau", "scotiabank",
+  "banco security", "banco falabella", "banco ripley", "banco bice", "bice", "consorcio",
+  "banco internacional", "coopeuch", "mach", "tenpo", "mercado pago", "banco edwards",
+]
+
+contexto_nacimiento = [
+  "fecha de nacimiento", "fecha nacimiento", "f. nac.", "f. nac", "f.nac", "fec. nac.", "fec nac",
+  "nacimiento", "nacio", "nacido", "nacida", "fnac", "dob", "natalicio",
+]
+
+contexto_patente = [
+  "patente", "ppu", "placa", "placa patente", "vehiculo", "automovil", "camioneta", "moto",
+]
+
+contexto_nombre = [
+  "nombre", "nombres", "apellido", "apellidos", "nombre completo", "nombre y apellido", "sr.", "sra.",
+  "don", "dona", "paciente", "titular", "trabajador", "trabajadora", "cliente", "apoderado", "apoderada",
+  "funcionario", "funcionaria",
+]
+
+contexto_nna = [
+  "alumno", "alumna", "estudiante", "apoderado", "apoderada", "menor de edad", "parvulo", "parvula",
+  "curso", "basico", "medio", "matricula", "colegio", "jardin infantil", "nino", "nina", "adolescente",
+  "kinder", "prekinder",
+]
+
+[vocabulario]
+salud = [
+  "diagnostico", "licencia medica", "enfermedad", "tratamiento", "receta", "discapacidad", "embarazo",
+  "vih", "salud mental", "isapre", "fonasa", "cancer", "diabetes", "hospitalizacion", "depresion",
+  "psiquiatra", "psicologo", "medicamento", "examen medico", "ficha clinica", "alergia", "cirugia",
+]
+biometrico = [
+  "huella dactilar", "huella digital", "reconocimiento facial", "biometrico", "biometria", "iris",
+  "adn", "perfil genetico", "geometria de la mano", "reconocimiento de voz", "patron de retina",
+]
+origen_etnico = [
+  "mapuche", "pueblo originario", "etnia", "indigena", "aymara", "rapanui", "afrodescendiente",
+  "diaguita", "quechua", "origen etnico", "raza", "kawesqar", "yagan", "comunidad indigena",
+]
+vida_sexual = [
+  "orientacion sexual", "identidad de genero", "vida sexual", "homosexual", "transgenero", "bisexual",
+  "lgbt", "lgbtiq", "heterosexual", "transexual", "lesbiana",
+]
+sindical = [
+  "sindicato", "afiliacion sindical", "dirigente sindical", "fuero sindical", "negociacion colectiva",
+  "huelga", "federacion sindical", "cuota sindical", "afiliado al sindicato", "directiva sindical",
+]
+politica = [
+  "militante", "partido politico", "afiliacion politica", "opinion politica", "servel", "candidato",
+  "ideologia", "militancia", "convencion", "simpatizante", "preferencia politica",
+]
+religion = [
+  "religion", "creencia religiosa", "catolico", "evangelico", "culto", "parroquia", "iglesia",
+  "testigo de jehova", "mormon", "judio", "musulman", "bautizado", "confesion religiosa",
+]
+socioeconomico = [
+  "registro social de hogares", "rsh", "tramo", "ingreso familiar", "deuda", "morosidad", "dicom",
+  "boletin comercial", "subsidio", "pobreza", "situacion socioeconomica", "ficha de proteccion social",
+  "bono", "vulnerabilidad", "ingresos",
+]
