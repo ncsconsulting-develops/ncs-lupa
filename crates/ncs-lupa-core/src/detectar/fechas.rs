@@ -35,7 +35,7 @@ fn valida(d: u32, m: u32, a: u32) -> bool {
     let dias = match m {
         1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
         4 | 6 | 9 | 11 => 30,
-        2 if a % 4 == 0 && (a % 100 != 0 || a % 400 == 0) => 29,
+        2 if a.is_multiple_of(4) && (!a.is_multiple_of(100) || a.is_multiple_of(400)) => 29,
         2 => 28,
         _ => return false,
     };
