@@ -108,3 +108,55 @@ fn nna() {
     assert!(solo("Nombre: Ana Soto | Edad: 34", Categoria::Nna).is_empty());
     assert!(solo("Edad: 12", Categoria::Nna).is_empty());
 }
+
+fn sensibles_y_nna(t: &str) -> Vec<Hallazgo> {
+    use Categoria::*;
+    hallar(t)
+        .into_iter()
+        .filter(|h| matches!(h.categoria, Salud | Biometrico | OrigenEtnico | VidaSexual | Sindical | Politica | Religion | Socioeconomico | Nna))
+        .collect()
+}
+
+#[test]
+fn terminos_genericos_no_marcan_documentos_corrientes() {
+    let rut = rut_valido(12_345_678);
+    for frase in [
+        "Política de tratamiento de datos personales",
+        "por medio de la presente",
+        "medio ambiente",
+        "media jornada",
+        "proyecto en curso",
+        "cursos de capacitación",
+        "bono de transporte, deuda con proveedores, ingresos del mes",
+        "el candidato presentó la convención y asistió al culto de la empresa",
+        "la raza canina y el tramo de la ruta",
+    ] {
+        let t = format!("RUT {rut} | {frase}");
+        assert!(sensibles_y_nna(&t).is_empty(), "{frase}: {:?}", sensibles_y_nna(&t));
+    }
+}
+
+#[test]
+fn terminos_especificos_siguen_detectandose() {
+    let rut = rut_valido(12_345_678);
+    assert!(!solo(&format!("RUT {rut} | Diagnóstico: diabetes"), Categoria::Salud).is_empty());
+    let h = solo(&format!("RUT {rut} | tratamiento médico por depresión"), Categoria::Salud);
+    assert!(h.iter().any(|x| x.muestra == "salud: tratamiento medico"), "{h:?}");
+    let h = solo(&format!("RUT {rut} | receta médica y licencias médicas"), Categoria::Salud);
+    assert_eq!(h.len(), 2, "{h:?}");
+    assert!(!solo(&format!("RUT {rut} | católicos"), Categoria::Religion).is_empty());
+    let h = solo("Alumno: Tomás Pérez, 4° básico", Categoria::Nna);
+    assert!(h.iter().any(|x| x.muestra == "nna: alumno"));
+    assert!(h.iter().any(|x| x.muestra == "nna: nivel escolar"), "{h:?}");
+    assert!(!solo("Nombre: Ana Soto, 2do medio", Categoria::Nna).is_empty());
+    assert!(!solo("Nombre: Ana Soto, Pre-Kínder", Categoria::Nna).is_empty());
+}
+
+#[test]
+fn femenino_solo_donde_corresponde() {
+    // «diagnostico» admite plural pero no femenino; «catolico» admite ambos.
+    let rut = rut_valido(12_345_678);
+    assert!(!solo(&format!("RUT {rut} diagnósticos"), Categoria::Salud).is_empty());
+    assert!(solo(&format!("RUT {rut} diagnóstica"), Categoria::Salud).is_empty());
+    assert!(!solo(&format!("RUT {rut} católica"), Categoria::Religion).is_empty());
+}

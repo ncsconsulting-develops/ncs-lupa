@@ -11,40 +11,60 @@ use std::sync::OnceLock;
 
 const VENTANA: usize = 300;
 
-/// Terminaciones de plural o femenino que se aceptan tras el término.
-const TERMINACIONES: [&str; 6] = ["as", "os", "es", "s", "a", ""];
+const FLEXION_COMPLETA: [&str; 6] = ["as", "os", "es", "s", "a", ""];
+const FLEXION_PLURAL: [&str; 3] = ["es", "s", ""];
+const EXACTO: [&str; 1] = [""];
 
 fn edad() -> &'static Regex {
     static R: OnceLock<Regex> = OnceLock::new();
     R.get_or_init(|| Regex::new(r"(?i)\bedad\s*:?\s*(\d{1,2})\b").unwrap())
 }
 
+/// Nivel escolar como patrón, sobre texto normalizado: «4° basico», «2do medio», «kinder».
+fn nivel_escolar() -> &'static Regex {
+    static R: OnceLock<Regex> = OnceLock::new();
+    R.get_or_init(|| {
+        Regex::new(r"\b\d{1,2}\s?(?:°|º|ro|do|to|vo|mo|er|ero|o|a)?\s(?:ano\s)?(?:basico|medio)\b|\b(?:pre[- ]?)?kinder\b")
+            .unwrap()
+    })
+}
+
 fn es_palabra(c: char) -> bool {
     c.is_alphanumeric()
 }
 
-/// Posiciones (en bytes de `norm`) donde `termino` aparece como palabra completa, con o sin
-/// terminación de plural o femenino.
+/// Separa la marca de flexión del término (`*` plural y femenino, `+` solo plural).
+fn separar(termino: &str) -> (&str, &'static [&'static str]) {
+    match termino.chars().last() {
+        Some('*') => (&termino[..termino.len() - 1], &FLEXION_COMPLETA),
+        Some('+') => (&termino[..termino.len() - 1], &FLEXION_PLURAL),
+        _ => (termino, &EXACTO),
+    }
+}
+
+/// Posiciones (en bytes de `norm`) donde `base` aparece como palabra completa con alguna de las
+/// terminaciones dadas; con `*` se acepta también el femenino («catolico» → «catolica»).
 fn buscar(norm: &str, termino: &str) -> Vec<usize> {
-    let mut v = buscar_forma(norm, termino);
-    // Femenino: «catolico» → «catolica(s)».
-    if let Some(raiz) = termino.strip_suffix('o').filter(|r| !r.is_empty()) {
-        v.extend(buscar_forma(norm, &format!("{raiz}a")));
+    let (base, fin) = separar(termino);
+    let mut v = buscar_forma(norm, base, fin);
+    let raiz = base.strip_suffix('o').filter(|r| !r.is_empty());
+    if let (true, Some(raiz)) = (fin.len() == FLEXION_COMPLETA.len(), raiz) {
+        v.extend(buscar_forma(norm, &format!("{raiz}a"), fin));
     }
     v
 }
 
-fn buscar_forma(norm: &str, termino: &str) -> Vec<usize> {
-    if termino.is_empty() {
+fn buscar_forma(norm: &str, base: &str, terminaciones: &[&str]) -> Vec<usize> {
+    if base.is_empty() {
         return Vec::new();
     }
-    norm.match_indices(termino)
+    norm.match_indices(base)
         .filter(|(i, m)| {
             if norm[..*i].chars().next_back().is_some_and(es_palabra) {
                 return false;
             }
             let resto = &norm[i + m.len()..];
-            TERMINACIONES.iter().any(|t| {
+            terminaciones.iter().any(|t| {
                 resto.strip_prefix(t).is_some_and(|r| !r.chars().next().is_some_and(es_palabra))
             })
         })
@@ -105,14 +125,17 @@ pub fn detectar(fr: &Fragmento, reglas: &Reglas, ident: &[usize], salida: &mut V
     for (cat, terminos) in &reglas.vocabulario {
         for t in terminos {
             for b in buscar(&norm, t) {
-                emitir(*cat, t, idx_char(&inicios_norm, b));
+                emitir(*cat, separar(t).0, idx_char(&inicios_norm, b));
             }
         }
     }
     for t in &reglas.contexto_nna {
         for b in buscar(&norm, t) {
-            emitir(Categoria::Nna, t, idx_char(&inicios_norm, b));
+            emitir(Categoria::Nna, separar(t).0, idx_char(&inicios_norm, b));
         }
+    }
+    for m in nivel_escolar().find_iter(&norm) {
+        emitir(Categoria::Nna, "nivel escolar", idx_char(&inicios_norm, m.start()));
     }
     for c in edad().captures_iter(&fr.texto) {
         let menor = c.get(1).and_then(|n| n.as_str().parse::<u32>().ok()).is_some_and(|n| n < 18);

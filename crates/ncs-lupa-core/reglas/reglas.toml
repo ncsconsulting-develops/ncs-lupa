@@ -37,44 +37,49 @@ contexto_nombre = [
   "funcionario", "funcionaria", "alumno", "alumna",
 ]
 
+# Marcas de flexión al final de un término (vocabulario y contexto_nna):
+#   «*» acepta plural y femenino (s, es, a, as, os; «catolico*» → católica, católicos)
+#   «+» acepta solo plural (s, es)
+#   sin marca: solo la palabra exacta.
+# El nivel escolar («4° básico», «2do medio», «kínder») se detecta por patrón, no por palabras sueltas.
 contexto_nna = [
-  "alumno", "alumna", "estudiante", "apoderado", "apoderada", "menor de edad", "parvulo", "parvula",
-  "curso", "basico", "medio", "matricula", "colegio", "jardin infantil", "nino", "nina", "adolescente",
-  "kinder", "prekinder",
+  "alumno*", "estudiante menor de edad", "apoderado*", "menor de edad", "parvulo*", "nino*",
+  "adolescente+", "jardin infantil",
 ]
 
 [vocabulario]
 salud = [
-  "diagnostico", "licencia medica", "enfermedad", "tratamiento", "receta", "discapacidad", "embarazo",
-  "vih", "salud mental", "isapre", "fonasa", "cancer", "diabetes", "hospitalizacion", "depresion",
-  "psiquiatra", "psicologo", "medicamento", "examen medico", "ficha clinica", "alergia", "cirugia",
+  "diagnostico+", "licencia medica", "licencias medicas", "enfermedad cronica", "enfermedad profesional",
+  "tratamiento medico", "tratamiento psiquiatrico", "tratamiento psicologico", "receta medica",
+  "recetas medicas", "discapacidad", "embarazo+", "vih", "salud mental", "isapre+", "fonasa", "cancer",
+  "diabetes", "hospitalizacion+", "depresion", "psiquiatra+", "psicologo*", "medicamento+",
+  "examen medico", "examenes medicos", "ficha clinica", "alergia+", "cirugia+",
 ]
 biometrico = [
-  "huella dactilar", "huella digital", "reconocimiento facial", "biometrico", "biometria", "iris",
-  "adn", "perfil genetico", "geometria de la mano", "reconocimiento de voz", "patron de retina",
+  "huella dactilar", "huella digital", "reconocimiento facial", "biometrico*", "biometria", "adn",
+  "perfil genetico", "geometria de la mano", "reconocimiento de voz", "patron de retina",
 ]
 origen_etnico = [
-  "mapuche", "pueblo originario", "etnia", "indigena", "aymara", "rapanui", "afrodescendiente",
-  "diaguita", "quechua", "origen etnico", "raza", "kawesqar", "yagan", "comunidad indigena",
+  "mapuche+", "pueblo originario", "pueblos originarios", "etnia+", "indigena+", "aymara", "rapanui",
+  "afrodescendiente+", "diaguita", "quechua", "origen etnico", "kawesqar", "yagan", "comunidad indigena",
 ]
 vida_sexual = [
-  "orientacion sexual", "identidad de genero", "vida sexual", "homosexual", "transgenero", "bisexual",
-  "lgbt", "lgbtiq", "heterosexual", "transexual", "lesbiana",
+  "orientacion sexual", "identidad de genero", "vida sexual", "homosexual*", "transgenero*", "bisexual*",
+  "lgbt", "lgbtiq", "heterosexual*", "transexual*", "lesbiana+",
 ]
 sindical = [
-  "sindicato", "afiliacion sindical", "dirigente sindical", "fuero sindical", "negociacion colectiva",
-  "huelga", "federacion sindical", "cuota sindical", "afiliado al sindicato", "directiva sindical",
+  "afiliacion sindical", "afiliado al sindicato", "afiliada al sindicato", "dirigente sindical",
+  "dirigentes sindicales", "fuero sindical", "cuota sindical", "directiva sindical", "socio del sindicato",
 ]
 politica = [
-  "militante", "partido politico", "afiliacion politica", "opinion politica", "servel", "candidato",
-  "ideologia", "militancia", "convencion", "simpatizante", "preferencia politica",
+  "militante+", "militancia politica", "afiliacion politica", "preferencia politica", "simpatizante+",
+  "opinion politica", "militancia",
 ]
 religion = [
-  "religion", "creencia religiosa", "catolico", "evangelico", "culto", "parroquia", "iglesia",
-  "testigo de jehova", "mormon", "judio", "musulman", "bautizado", "confesion religiosa",
+  "creencia religiosa", "confesion religiosa", "catolico*", "evangelico*", "testigo de jehova", "mormon+",
+  "judio*", "musulman*", "bautizado*",
 ]
 socioeconomico = [
-  "registro social de hogares", "rsh", "tramo", "ingreso familiar", "deuda", "morosidad", "dicom",
-  "boletin comercial", "subsidio", "pobreza", "situacion socioeconomica", "ficha de proteccion social",
-  "bono", "vulnerabilidad", "ingresos",
+  "registro social de hogares", "rsh", "tramo rsh", "ingreso familiar", "dicom", "boletin comercial",
+  "situacion socioeconomica", "ficha de proteccion social", "deudor moroso", "clasificacion socioeconomica",
 ]
