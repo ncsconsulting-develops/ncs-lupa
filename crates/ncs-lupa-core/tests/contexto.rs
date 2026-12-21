@@ -149,7 +149,7 @@ fn terminos_especificos_siguen_detectandose() {
     assert!(h.iter().any(|x| x.muestra == "nna: alumno"));
     assert!(h.iter().any(|x| x.muestra == "nna: nivel escolar"), "{h:?}");
     assert!(!solo("Nombre: Ana Soto, 2do medio", Categoria::Nna).is_empty());
-    assert!(!solo("Nombre: Ana Soto, Pre-Kínder", Categoria::Nna).is_empty());
+    assert!(!solo("Nombre: Ana Soto, nivel Pre-Kínder", Categoria::Nna).is_empty());
 }
 
 #[test]
@@ -159,4 +159,32 @@ fn femenino_solo_donde_corresponde() {
     assert!(!solo(&format!("RUT {rut} diagnósticos"), Categoria::Salud).is_empty());
     assert!(solo(&format!("RUT {rut} diagnóstica"), Categoria::Salud).is_empty());
     assert!(!solo(&format!("RUT {rut} católica"), Categoria::Religion).is_empty());
+}
+
+#[test]
+fn nivel_escolar_exige_marcador_y_contexto() {
+    let rut = rut_valido(12_345_678);
+    for frase in [
+        "de 8 a medio día",
+        "1 medio de pago",
+        "2 medio litro",
+        "página 3 básico",
+        "5o basico",
+        "Kinder Sorpresa",
+        "Kinder (chocolate)",
+        "Kinder Morgan",
+        "9° básico",
+        "5° medio",
+    ] {
+        let t = format!("RUT {rut} | {frase}");
+        assert!(solo(&t, Categoria::Nna).is_empty(), "{frase}");
+    }
+    for frase in ["4° básico", "2do medio", "primero medio", "Curso: Kínder A", "nivel pre-kínder", "8vo básico", "primer año básico"] {
+        let t = format!("RUT {rut} | {frase}");
+        let h = solo(&t, Categoria::Nna);
+        assert_eq!(h.len(), 1, "{frase}: {h:?}");
+        assert_eq!(h[0].muestra, "nna: nivel escolar", "{frase}");
+    }
+    let h = solo(&format!("RUT {rut} | Kínder B"), Categoria::Nna);
+    assert_eq!(h.len(), 1);
 }

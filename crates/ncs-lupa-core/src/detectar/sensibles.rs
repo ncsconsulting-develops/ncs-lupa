@@ -20,13 +20,26 @@ fn edad() -> &'static Regex {
     R.get_or_init(|| Regex::new(r"(?i)\bedad\s*:?\s*(\d{1,2})\b").unwrap())
 }
 
-/// Nivel escolar como patrón, sobre texto normalizado: «4° basico», «2do medio», «kinder».
+/// Nivel escolar sobre texto normalizado: número con marcador ordinal explícito (1–8 básico,
+/// 1–4 medio) u ordinal escrito, y «kinder» solo con contexto escolar.
 fn nivel_escolar() -> &'static Regex {
     static R: OnceLock<Regex> = OnceLock::new();
     R.get_or_init(|| {
-        Regex::new(r"\b\d{1,2}\s?(?:°|º|ro|do|to|vo|mo|er|ero|o|a)?\s(?:ano\s)?(?:basico|medio)\b|\b(?:pre[- ]?)?kinder\b")
-            .unwrap()
+        let num = r"(?:[1-8](?:[°º]\s*|(?:ro|do|er|to|vo|mo|no|ero)\s+))";
+        let esc = r"(?:primero|primer|segundo|tercero|cuarto|quinto|sexto|septimo|octavo)\s+";
+        let esc_medio = r"(?:primero|primer|segundo|tercero|cuarto)\s+";
+        let num_medio = r"(?:[1-4](?:[°º]\s*|(?:ro|do|er|to|vo|mo|no|ero)\s+))";
+        let patron = format!(
+            r"\b(?:(?:{num}|{esc})(?:ano\s+)?basico|(?:{num_medio}|{esc_medio})medio)\b|\b(?:nivel|curso|alumno|alumna|parvulo|apoderado)(?:[:\s]+[a-z]+){{0,2}}[:\s]+(?:pre[- ]?)?kinder\b"
+        );
+        Regex::new(&patron).unwrap()
     })
+}
+
+/// «Kinder A», «Pre-Kínder B»: la letra de sección en mayúscula la distingue de una marca o apellido.
+fn kinder_con_seccion() -> &'static Regex {
+    static R: OnceLock<Regex> = OnceLock::new();
+    R.get_or_init(|| Regex::new(r"(?i:(?:pre[- ]?)?k[ií]nder)\s[A-D]\b").unwrap())
 }
 
 fn es_palabra(c: char) -> bool {
@@ -134,8 +147,17 @@ pub fn detectar(fr: &Fragmento, reglas: &Reglas, ident: &[usize], salida: &mut V
             emitir(Categoria::Nna, separar(t).0, idx_char(&inicios_norm, b));
         }
     }
+    let mut cubiertos: Vec<(usize, usize)> = Vec::new();
     for m in nivel_escolar().find_iter(&norm) {
-        emitir(Categoria::Nna, "nivel escolar", idx_char(&inicios_norm, m.start()));
+        let (a, b) = (idx_char(&inicios_norm, m.start()), idx_char(&inicios_norm, m.end()));
+        cubiertos.push((a, b));
+        emitir(Categoria::Nna, "nivel escolar", a);
+    }
+    for m in kinder_con_seccion().find_iter(&fr.texto) {
+        let a = idx_char(&inicios, m.start());
+        if !cubiertos.iter().any(|&(x, y)| x <= a && a < y) {
+            emitir(Categoria::Nna, "nivel escolar", a);
+        }
     }
     for c in edad().captures_iter(&fr.texto) {
         let menor = c.get(1).and_then(|n| n.as_str().parse::<u32>().ok()).is_some_and(|n| n < 18);
