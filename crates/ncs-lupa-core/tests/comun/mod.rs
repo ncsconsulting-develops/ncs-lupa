@@ -230,3 +230,27 @@ pub fn tmp(nombre: &str, bytes: &[u8]) -> (tempfile::TempDir, std::path::PathBuf
     std::fs::write(&r, bytes).unwrap();
     (d, r)
 }
+
+/// ZIP con una entrada `nombre` de `mb` MB de ceros (muy compresible, pocos KB en disco).
+pub fn zip_bomba(nombre: &str, mb: usize) -> Vec<u8> {
+    let mut w = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    w.start_file(nombre, zip::write::SimpleFileOptions::default()).unwrap();
+    let trozo = vec![0u8; 1024 * 1024];
+    for _ in 0..mb {
+        w.write_all(&trozo).unwrap();
+    }
+    w.finish().unwrap().into_inner()
+}
+
+/// XLSX con una fecha real (1985-04-03) con formato de fecha en la columna B.
+pub fn xlsx_con_fecha() -> Vec<u8> {
+    let mut libro = rust_xlsxwriter::Workbook::new();
+    let h = libro.add_worksheet();
+    h.write_string_only(0, 0, "Nombre").unwrap();
+    h.write_string_only(0, 1, "Fecha de nacimiento").unwrap();
+    h.write_string_only(1, 0, "Ana Soto").unwrap();
+    let f = rust_xlsxwriter::Format::new().set_num_format("dd/mm/yyyy");
+    // Serial de Excel (época 1900) de 1985-04-03.
+    h.write_number(1, 1, 31140, &f).unwrap();
+    libro.save_to_buffer().unwrap()
+}

@@ -22,6 +22,10 @@ fn error(e: &dyn Display) -> Lectura {
 fn celda(d: &Data) -> String {
     match d {
         Data::Empty | Data::Error(_) => String::new(),
+        Data::DateTime(e) if e.is_datetime() => {
+            let (a, m, d, h, mi, ..) = e.to_ymd_hms_milli();
+            if h == 0 && mi == 0 { format!("{d:02}/{m:02}/{a:04}") } else { format!("{d:02}/{m:02}/{a:04} {h:02}:{mi:02}") }
+        }
         otro => otro.to_string(),
     }
 }

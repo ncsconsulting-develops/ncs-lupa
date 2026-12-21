@@ -185,3 +185,24 @@ fn demasiado_grande_sin_abrirlo() {
     std::fs::OpenOptions::new().write(true).open(&r).unwrap().set_len(200 * 1024 * 1024 + 1).unwrap();
     assert!(matches!(leer(&r), Lectura::NoAnalizado(Motivo::DemasiadoGrande)));
 }
+
+#[test]
+fn xlsx_fecha_como_dd_mm_aaaa() {
+    let (_d, r) = tmp("a.xlsx", &xlsx_con_fecha());
+    let (f, _) = frags(leer(&r));
+    assert_eq!(f.len(), 1, "{f:?}");
+    assert!(f[0].texto.contains("03/04/1985"), "{}", f[0].texto);
+    let hs = detectar(&f[0], &Reglas::cargar());
+    assert!(hs.iter().any(|h| h.categoria == Categoria::FechaNacimiento), "{hs:?}");
+}
+
+#[test]
+fn zip_expandido_de_mas() {
+    for (n, entrada) in [("a.docx", "word/document.xml"), ("a.xlsx", "xl/worksheets/sheet1.xml"), ("a.ods", "content.xml")] {
+        let (_d, r) = tmp(n, &zip_bomba(entrada, 5));
+        match leer(&r) {
+            Lectura::NoAnalizado(Motivo::Ilegible(m)) => assert_eq!(m, "archivo demasiado expandido", "{n}"),
+            otro => panic!("{n}: {otro:?}"),
+        }
+    }
+}

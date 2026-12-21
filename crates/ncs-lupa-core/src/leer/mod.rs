@@ -50,6 +50,9 @@ pub fn leer(ruta: &Path) -> Lectura {
     if matches!(ext.as_str(), "docx" | "xlsx" | "xlsm" | "ods") && empieza_con_ole(ruta) {
         return Lectura::NoAnalizado(Motivo::Protegido);
     }
+    if matches!(ext.as_str(), "docx" | "xlsx" | "xlsm" | "ods") && expandido_de_mas(ruta) {
+        return ilegible(MSG_EXPANDIDO);
+    }
     let r = catch_unwind(AssertUnwindSafe(|| match ext.as_str() {
         "pdf" => pdf::leer(ruta),
         "docx" => docx::leer(ruta),
@@ -58,6 +61,28 @@ pub fn leer(ruta: &Path) -> Lectura {
         _ => texto::leer_txt(ruta),
     }));
     r.unwrap_or_else(|_| ilegible("fallo interno del lector"))
+}
+
+/// Tope de lo que se descomprime de un contenedor ZIP (suma de entradas).
+pub(crate) const MAX_EXPANDIDO: u64 = 256 * 1024 * 1024;
+/// Razón fija para contenedores que se expanden de más.
+pub(crate) const MSG_EXPANDIDO: &str = "archivo demasiado expandido";
+
+/// Revisa los tamaños declarados del ZIP antes de que un lector lo infle en memoria:
+/// suma > 256 MB, o una entrada de 1 MB o más con razón descomprimido/comprimido > 100.
+fn expandido_de_mas(ruta: &Path) -> bool {
+    let Ok(f) = std::fs::File::open(ruta) else { return false };
+    let Ok(mut zip) = zip::ZipArchive::new(f) else { return false };
+    let mut suma = 0u64;
+    for i in 0..zip.len() {
+        let Ok(e) = zip.by_index_raw(i) else { continue };
+        let (u, c) = (e.size(), e.compressed_size());
+        suma = suma.saturating_add(u);
+        if suma > MAX_EXPANDIDO || (u >= 1024 * 1024 && u / c.max(1) > 100) {
+            return true;
+        }
+    }
+    false
 }
 
 fn empieza_con_ole(ruta: &Path) -> bool {

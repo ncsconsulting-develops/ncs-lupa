@@ -2,23 +2,24 @@
 // Copyright (C) 2026 NCS Developer
 //! DOCX: `word/document.xml` (párrafos y filas de tabla, en orden de documento).
 
-use super::{Lectura, agrupar, ilegible};
+use super::{Lectura, MAX_EXPANDIDO, MSG_EXPANDIDO, agrupar, ilegible};
 use crate::modelo::Ubicacion;
 use quick_xml::Reader;
 use quick_xml::events::Event;
 use std::io::Read;
 use std::path::Path;
 
-/// Tope de lo que se descomprime de `document.xml` (defensa contra bombas zip).
-const MAX_XML: u64 = 512 * 1024 * 1024;
 
 pub fn leer(ruta: &Path) -> Lectura {
     let Ok(archivo) = std::fs::File::open(ruta) else { return ilegible("no se pudo leer el archivo") };
     let Ok(mut zip) = zip::ZipArchive::new(archivo) else { return ilegible("no es un DOCX válido") };
     let Ok(entrada) = zip.by_name("word/document.xml") else { return ilegible("no es un DOCX válido") };
     let mut xml = Vec::new();
-    if entrada.take(MAX_XML).read_to_end(&mut xml).is_err() {
+    if entrada.take(MAX_EXPANDIDO + 1).read_to_end(&mut xml).is_err() {
         return ilegible("DOCX dañado");
+    }
+    if xml.len() as u64 > MAX_EXPANDIDO {
+        return ilegible(MSG_EXPANDIDO);
     }
     match extraer(&xml) {
         Some(items) => Lectura::Texto { fragmentos: agrupar(items, Ubicacion::Parrafo), paginas_sin_texto: vec![] },
