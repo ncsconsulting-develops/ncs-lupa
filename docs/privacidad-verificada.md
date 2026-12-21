@@ -72,3 +72,10 @@ SIN RESULTADO (ver /Users/nicocuevas/Library/Containers/cl.ncsconsulting.lupa/Da
 [prueba-red] pagina: Finished tauri://localhost/
 [prueba-red] webview: abierto
 ```
+
+## Prueba de humo (pendiente)
+
+Pendiente de una persona: instalar el `.dmg` firmado en `/Applications`, con el Wi-Fi apagado analizar
+`tests/corpus-humo/` (generado con `cargo test -p ncs-lupa-core --test corpus_humo -- --ignored`) por el diálogo y por
+arrastre, y repetir `scripts/probar-sin-red.sh` contra la app firmada con Developer ID. Registrar aquí fecha, versión,
+macOS y la salida literal.

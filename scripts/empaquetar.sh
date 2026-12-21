@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 NCS Developer
+#
+# Compila NCS Lupa para macOS: licencias, pruebas, guardia de privacidad (fuentes y .app), .app y .dmg firmados con
+# Developer ID (si está en el Llavero; si no, firma ad hoc) y SHA256SUMS. No publica ni instala nada.
+# Notarización: solo con NOTARIZAR=1 y usando el perfil de notarytool «ncs-pdf-notarizacion» (--keychain-profile; ninguna
+# contraseña pasa por este script ni por la línea de comandos). Sin NOTARIZAR, el resultado queda sin notarizar.
+# Uso: bash scripts/empaquetar.sh            (sin notarizar)
+#      NOTARIZAR=1 bash scripts/empaquetar.sh
+set -euo pipefail
+raiz="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$raiz"
+source scripts/entorno.sh
+export RUSTFLAGS="--remap-path-prefix=$HOME=~"
+perfil="ncs-pdf-notarizacion"
+notarizar="${NOTARIZAR:-}"
+
+echo "→ Avisos de terceros y licencias"
+(cd app && npm ci --silent && npm run --silent licencias)
+cargo deny check licenses
+
+echo "→ Pruebas"
+cargo test --workspace --quiet
+(cd app && npx vitest run)
+
+echo "→ Guardia de privacidad (fuentes)"
+bash scripts/verificar-privacidad.sh
+
+echo "→ Identidad de Apple"
+identidad="$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: .*\)"$/\1/p' | head -1)"
+firma=()
+if [[ -n "$identidad" ]]; then
+  echo "Firma: $identidad"
+  firma=(--config "{\"bundle\":{\"macOS\":{\"signingIdentity\":\"$identidad\"}}}")
+else
+  echo "AVISO: no hay certificado «Developer ID Application» en el Llavero: firma ad hoc, sin notarizar."
+  if [[ -n "$notarizar" ]]; then echo "NOTARIZAR=1 exige un certificado Developer ID." >&2; exit 1; fi
+fi
+if [[ -n "$notarizar" ]] && ! xcrun notarytool history --keychain-profile "$perfil" >/dev/null 2>&1; then
+  echo "Falta el perfil de notarytool «$perfil» (ver README → «Firma y notarización»)." >&2
+  exit 1
+fi
+
+echo "→ Compilación"
+bundle="$CARGO_TARGET_DIR/release/bundle"
+rm -rf "$bundle/macos/NCS Lupa.app" "$bundle/dmg"
+(cd app && npx tauri build ${firma[@]+"${firma[@]}"})
+app="$bundle/macos/NCS Lupa.app"
+dmg="$(ls -1 "$bundle/dmg/"*.dmg | head -1)"
+
+echo "→ Guardia de privacidad (.app compilada)"
+bash scripts/verificar-privacidad.sh "$app"
+
+echo "→ Firma"
+codesign --verify --deep --strict --verbose=2 "$app"
+codesign -dv "$app" 2>&1 | grep -E "Authority|TeamIdentifier|flags|Timestamp" || true
+
+if [[ -n "$notarizar" ]]; then
+  echo "→ Notarización de la .app"
+  zip="$(mktemp -d)/NCS-Lupa.zip"
+  ditto -c -k --keepParent "$app" "$zip"
+  xcrun notarytool submit "$zip" --keychain-profile "$perfil" --wait
+  xcrun stapler staple "$app"
+  # El .dmg que armó Tauri contiene la .app sin engrapar: se rearma con la engrapada, se firma y se notariza.
+  echo "→ Notarización del .dmg"
+  rm -f "$dmg"
+  prep="$(mktemp -d)"
+  cp -R "$app" "$prep/"
+  ln -s /Applications "$prep/Applications"
+  hdiutil create -volname "NCS Lupa" -srcfolder "$prep" -ov -format UDZO "$dmg"
+  codesign --force --sign "$identidad" --timestamp "$dmg"
+  xcrun notarytool submit "$dmg" --keychain-profile "$perfil" --wait
+  xcrun stapler staple "$dmg"
+  xcrun stapler validate "$app"
+  xcrun stapler validate "$dmg"
+fi
+
+echo "→ Gatekeeper"
+evaluacion="$(spctl -a -vv "$app" 2>&1 || true)"
+echo "$evaluacion"
+if [[ -n "$notarizar" ]]; then
+  grep -q "source=Notarized Developer ID" <<<"$evaluacion" || { echo "La .app no quedó notarizada." >&2; exit 1; }
+  spctl --assess --type open --context context:primary-signature --verbose=2 "$dmg" 2>&1 | tee /dev/stderr | grep -q "source=Notarized Developer ID"
+else
+  echo "Resultado: sin notarizar (NOTARIZAR=1 para notarizar); Gatekeeper lo rechaza hasta entonces."
+fi
+
+echo "→ SHA256SUMS"
+(cd "$(dirname "$dmg")" && shasum -a 256 "$(basename "$dmg")" | tee SHA256SUMS)
+
+echo "$dmg"
+echo "Listo."

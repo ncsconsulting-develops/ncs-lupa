@@ -1,0 +1,9 @@
+# Historial de versiones
+
+## 0.1.0 — 2026-12-21
+
+- Primera versión: análisis de PDF, Word, planillas, .csv y .txt en busca de datos personales (Ley 21.719), con
+  nivel de riesgo por archivo y ejemplos enmascarados.
+- Informe exportable a HTML, PDF y CSV.
+- Sin código de red; interfaz con política de contenido estricta; sandbox de macOS con acceso solo a lo que usted elige.
+- Instalador de macOS (Apple Silicon) firmado con Developer ID.
