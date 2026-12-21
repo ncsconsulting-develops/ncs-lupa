@@ -31,7 +31,7 @@ fn literal() -> &'static Regex {
     })
 }
 
-fn valida(d: u32, m: u32, a: u32) -> bool {
+fn valida(d: u32, m: u32, a: u32, tope: u32) -> bool {
     let dias = match m {
         1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
         4 | 6 | 9 | 11 => 30,
@@ -39,7 +39,22 @@ fn valida(d: u32, m: u32, a: u32) -> bool {
         2 => 28,
         _ => return false,
     };
-    (1900..=2026).contains(&a) && (1..=dias).contains(&d)
+    (1900..=tope).contains(&a) && (1..=dias).contains(&d)
+}
+
+/// Año civil actual (UTC) desde el reloj del sistema; sin red ni dependencias.
+fn anio_actual() -> u32 {
+    let dias = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs() / 86_400) as i64;
+    let z = dias + 719_468;
+    let era = z / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let mes = if mp < 10 { mp + 3 } else { mp - 9 };
+    u32::try_from(yoe + era * 400 + i64::from(mes <= 2)).unwrap_or(2026).max(2026)
 }
 
 fn mes_de(nombre: &str) -> Option<u32> {
@@ -66,8 +81,9 @@ pub fn detectar(fr: &Fragmento, reglas: &Reglas, salida: &mut Vec<Hallazgo>) {
             fechas.push((c.get(0).map_or(0, |x| x.start()), d, m, a));
         }
     }
+    let tope = anio_actual();
     for (ini, d, m, a) in fechas {
-        if valida(d, m, a) && hay_contexto(&fr.texto, ini, 40, &[&reglas.contexto_nacimiento]) {
+        if valida(d, m, a, tope) && hay_contexto(&fr.texto, ini, 40, &[&reglas.contexto_nacimiento]) {
             let norm = format!("{a:04}-{m:02}-{d:02}");
             salida.push(Hallazgo {
                 categoria: Categoria::FechaNacimiento,
@@ -77,5 +93,18 @@ pub fn detectar(fr: &Fragmento, reglas: &Reglas, salida: &mut Vec<Hallazgo>) {
                 huella: huella(&norm),
             });
         }
+    }
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::valida;
+
+    #[test]
+    fn tope_inyectable() {
+        assert!(valida(3, 4, 2027, 2030));
+        assert!(valida(3, 4, 2030, 2030));
+        assert!(!valida(3, 4, 2031, 2030));
+        assert!(!valida(3, 4, 1899, 2030));
     }
 }

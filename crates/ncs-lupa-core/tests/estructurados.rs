@@ -138,3 +138,36 @@ fn reglas_cargan() {
 fn normalizar_quita_tildes_y_mayusculas() {
     assert_eq!(normalizar("Teléfono ÑUÑOA Pingüino"), "telefono nunoa pinguino");
 }
+
+fn anio_actual() -> i64 {
+    let dias = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() / 86_400;
+    let z = dias as i64 + 719_468;
+    let era = z / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let mes = if mp < 10 { mp + 3 } else { mp - 9 };
+    yoe + era * 400 + i64::from(mes <= 2)
+}
+
+#[test]
+fn fecha_nacimiento_usa_anio_actual_como_tope() {
+    let y = anio_actual();
+    assert!(y >= 2026);
+    assert_eq!(hallar(&format!("Fecha de nacimiento: 03/04/{y}")).len(), 1);
+    assert!(hallar(&format!("Fecha de nacimiento: 03/04/{}", y + 1)).is_empty());
+    if y >= 2027 {
+        assert_eq!(hallar("Fecha de nacimiento: 03/04/2027").len(), 1);
+    }
+}
+
+#[test]
+fn tarjeta_seguida_de_otro_numero() {
+    for t in ["4111 1111 1111 1111 12/27", "4111 1111 1111 1111 123"] {
+        let h = hallar(t);
+        assert_eq!(h.len(), 1, "{t}");
+        assert_eq!(h[0].categoria, Categoria::Tarjeta, "{t}");
+        assert_eq!(h[0].muestra, "**** **** **** 1111", "{t}");
+    }
+}

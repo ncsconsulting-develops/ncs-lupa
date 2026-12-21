@@ -37,15 +37,16 @@ fn luhn(d: &str) -> bool {
 pub fn detectar(fr: &Fragmento, reglas: &Reglas, salida: &mut Vec<Hallazgo>) {
     for m in tarjeta().find_iter(&fr.texto) {
         let d: String = m.as_str().chars().filter(char::is_ascii_digit).collect();
-        if (13..=19).contains(&d.len()) && luhn(&d) {
-            salida.push(Hallazgo {
-                categoria: Categoria::Tarjeta,
-                confianza: Confianza::Alta,
-                ubicacion: fr.ubicacion.clone(),
-                muestra: enmascarar(Categoria::Tarjeta, &d),
-                huella: huella(&d),
-            });
-        }
+        // La captura puede arrastrar cifras ajenas (vencimiento, CVV): el prefijo más largo con Luhn.
+        let Some(largo) = (13..=d.len().min(19)).rev().find(|&n| luhn(&d[..n])) else { continue };
+        let d = &d[..largo];
+        salida.push(Hallazgo {
+            categoria: Categoria::Tarjeta,
+            confianza: Confianza::Alta,
+            ubicacion: fr.ubicacion.clone(),
+            muestra: enmascarar(Categoria::Tarjeta, d),
+            huella: huella(d),
+        });
     }
     for m in cuenta().find_iter(&fr.texto) {
         if hay_contexto(&fr.texto, m.start(), 40, &[&reglas.contexto_cuenta, &reglas.bancos]) {
