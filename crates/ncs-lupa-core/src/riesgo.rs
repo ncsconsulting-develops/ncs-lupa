@@ -7,16 +7,16 @@ use std::collections::{HashMap, HashSet};
 
 const MAX_EJEMPLOS: usize = 5;
 
-/// Categorías sensibles con su nombre en el texto de la regla, en el orden de presentación.
-const SENSIBLES: [(Categoria, &str); 8] = [
-    (Categoria::Salud, "salud"),
-    (Categoria::Biometrico, "biométricos"),
-    (Categoria::OrigenEtnico, "origen étnico"),
-    (Categoria::VidaSexual, "vida sexual"),
-    (Categoria::Sindical, "afiliación sindical"),
-    (Categoria::Politica, "opiniones políticas"),
-    (Categoria::Religion, "creencias religiosas"),
-    (Categoria::Socioeconomico, "situación socioeconómica"),
+/// Categorías sensibles, en el orden de presentación.
+pub(crate) const SENSIBLES: [Categoria; 8] = [
+    Categoria::Salud,
+    Categoria::Biometrico,
+    Categoria::OrigenEtnico,
+    Categoria::VidaSexual,
+    Categoria::Sindical,
+    Categoria::Politica,
+    Categoria::Religion,
+    Categoria::Socioeconomico,
 ];
 
 /// Aplica la primera regla que se cumpla; ver el plan (tarea 6).
@@ -27,7 +27,7 @@ pub fn evaluar(cats: &[ResumenCategoria]) -> (Nivel, String) {
     let hay = |c: Categoria| cats.iter().any(|r| r.categoria == c);
     let distintos = |c: Categoria| cats.iter().filter(|r| r.categoria == c).map(|r| r.distintos).sum::<u64>();
 
-    let sensibles: Vec<&str> = SENSIBLES.iter().filter(|(c, _)| hay(*c)).map(|(_, n)| *n).collect();
+    let sensibles: Vec<&str> = SENSIBLES.iter().filter(|c| hay(**c)).map(|c| c.nombre()).collect();
     if !sensibles.is_empty() {
         return (Nivel::Alto, format!("Contiene datos sensibles ({})", sensibles.join(", ")));
     }

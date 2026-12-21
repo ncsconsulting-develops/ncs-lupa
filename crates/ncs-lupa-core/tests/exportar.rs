@@ -1,0 +1,204 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 NCS Developer
+mod comun;
+
+use comun::*;
+use ncs_lupa_core::analizar::analizar;
+use ncs_lupa_core::exportar::{csv_hallazgos, csv_inventario, html, pdf};
+use ncs_lupa_core::modelo::*;
+use std::sync::atomic::AtomicBool;
+
+const PIE1: &str = "Informe generado por NCS Lupa (ncsconsulting.cl). No constituye una evaluación de cumplimiento.";
+const PIE2: &str = "¿Quiere saber qué hacer con estos hallazgos? NCS Consulting realiza diagnósticos de protección de datos: www.ncsconsulting.cl";
+
+fn corpus() -> (tempfile::TempDir, Informe) {
+    let d = tempfile::tempdir().unwrap();
+    let p = d.path();
+    std::fs::create_dir(p.join("sub")).unwrap();
+    std::fs::write(
+        p.join("a.docx"),
+        docx(&["Cliente RUT 12.345.678-5 correo ana.soto@empresa.cl tarjeta 4111111111111111"]),
+    )
+    .unwrap();
+    std::fs::write(
+        p.join("sub").join("b&<c>.xlsx"),
+        xlsx_hojas(&[("Nómina", &[&["Nombre", "RUT"], &["Ana Soto", "12.345.678-5"], &["Luis Pérez", "9.876.543-3"]])]),
+    )
+    .unwrap();
+    std::fs::write(p.join("e.pdf"), pdf_con_clave(&["secreto"], "clave")).unwrap();
+    std::fs::write(p.join("f.pdf"), comun::pdf(&["RUT 12.345.678-5"])).unwrap();
+    let inf = analizar(&[p.to_path_buf()], &|_| {}, &AtomicBool::new(false));
+    assert!(inf.archivos.len() >= 3, "{inf:?}");
+    (d, inf)
+}
+
+fn texto_pdf(bytes: &[u8]) -> String {
+    let doc = mupdf::Document::from_bytes(bytes, "application/pdf").unwrap();
+    let mut t = String::new();
+    for i in 0..doc.page_count().unwrap() {
+        let pg = doc.load_page(i).unwrap();
+        t.push_str(&pg.to_text_page(mupdf::TextPageFlags::empty()).unwrap().to_text().unwrap());
+        t.push('\n');
+    }
+    t
+}
+
+fn norm(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+#[test]
+fn csv_hallazgos_formato() {
+    let (_d, inf) = corpus();
+    let c = csv_hallazgos(&inf);
+    assert!(c.starts_with('\u{feff}'));
+    assert!(c.contains("\r\n") && !c.replace("\r\n", "").contains('\n'));
+    let primera = c.trim_start_matches('\u{feff}').lines().next().unwrap();
+    assert_eq!(primera, "archivo;nivel;regla;categoria;confianza;cantidad;distintos;ejemplo_1;ejemplo_2;ejemplo_3;ejemplo_4;ejemplo_5");
+    let filas: usize = inf.archivos.iter().map(|a| a.categorias.len()).sum();
+    assert_eq!(c.matches("\r\n").count(), filas + 1);
+    // ruta relativa a la raíz común, con comillas por contener ';' ausente pero & y <> sin escape CSV
+    assert!(c.contains("a.docx;"), "{c}");
+    assert!(!c.contains("/var/") && !c.contains("/tmp/"), "{c}");
+    assert!(c.contains("hoja Nómina, fila 2 — "), "{c}");
+    assert!(c.contains("Medio") || c.contains("Alto"));
+}
+
+#[test]
+fn csv_campos_con_separador_se_citan() {
+    let inf = Informe {
+        version: "0".into(),
+        fecha: "2026-01-01 00:00".into(),
+        archivos: vec![ResultadoArchivo {
+            ruta: "/x/a;\"b\".txt".into(),
+            nivel: Nivel::Bajo,
+            regla: "r".into(),
+            categorias: vec![ResumenCategoria {
+                categoria: Categoria::Correo,
+                confianza: Confianza::Media,
+                cantidad: 1,
+                distintos: 1,
+                ejemplos: vec![(Ubicacion::Fila { hoja: String::new(), fila: 5 }, "j***@d.cl".into()), (Ubicacion::Linea(7), "x".into())],
+            }],
+            paginas_sin_texto: vec![],
+        }],
+        no_analizados: vec![],
+        otros_archivos: 0,
+    };
+    let c = csv_hallazgos(&inf);
+    assert!(c.contains("\"a;\"\"b\"\".txt\""), "{c}");
+    assert!(c.contains("fila 5 — j***@d.cl;línea 7 — x"), "{c}");
+    assert!(c.contains(";Bajo;r;correo electrónico;media;1;1;"), "{c}");
+}
+
+#[test]
+fn csv_inventario_formato() {
+    let (_d, inf) = corpus();
+    let c = csv_inventario(&inf);
+    assert!(c.starts_with('\u{feff}'));
+    let mut it = c.trim_start_matches('\u{feff}').split("\r\n");
+    assert_eq!(it.next().unwrap(), "archivo;carpeta;tipo;categorias;datos_sensibles;nna;nivel;personas_estimadas");
+    assert_eq!(c.matches("\r\n").count(), inf.archivos.iter().filter(|a| !a.categorias.is_empty()).count() + 1);
+    let fila = c.split("\r\n").find(|l| l.contains("a.docx")).unwrap();
+    assert!(fila.contains(";DOCX;"), "{fila}");
+    assert!(fila.contains("RUT, correo electrónico") || fila.contains("correo electrónico, RUT") || fila.contains("RUT"), "{fila}");
+    assert!(fila.contains(";no;no;"), "{fila}");
+    let sub = c.split("\r\n").find(|l| l.contains("b&<c>.xlsx")).unwrap();
+    assert!(sub.contains(";sub;XLSX;"), "{sub}");
+    assert!(sub.ends_with(";2"), "{sub}");
+}
+
+#[test]
+fn nunca_valores_completos() {
+    let (_d, inf) = corpus();
+    let h = html(&inf);
+    let salidas = [csv_hallazgos(&inf), csv_inventario(&inf), h, texto_pdf(&pdf(&inf).unwrap())];
+    for s in &salidas {
+        for v in ["12.345.678-5", "12345678-5", "ana.soto@empresa.cl", "4111111111111111", "4111 1111 1111 1111"] {
+            assert!(!s.contains(v), "{v} en salida");
+        }
+    }
+}
+
+#[test]
+fn pie_literal() {
+    let (_d, inf) = corpus();
+    let h = html(&inf);
+    assert!(h.contains(PIE1) && h.contains(PIE2));
+    let t = norm(&texto_pdf(&pdf(&inf).unwrap()));
+    assert!(t.contains(PIE1), "{t}");
+    assert!(t.contains(PIE2), "{t}");
+}
+
+#[test]
+fn html_autocontenido() {
+    let (_d, inf) = corpus();
+    let h = html(&inf);
+    let sin = h.replace("www.ncsconsulting.cl", "");
+    for malo in ["http://", "https://", "<script", "<link", "<img src=\"http", "src=\"http"] {
+        assert!(!sin.contains(malo), "{malo}");
+    }
+    assert!(h.contains("lang=\"es\"") && h.contains("<title>Informe NCS Lupa</title>"));
+    // se escapan los nombres de archivo
+    assert!(h.contains("b&amp;&lt;c&gt;.xlsx") && !h.contains("b&<c>"));
+    assert!(h.contains("protegido con clave"));
+    assert!(h.contains("e.pdf"));
+}
+
+#[test]
+fn motivos_y_paginas_sin_texto() {
+    let inf = Informe {
+        version: "0".into(),
+        fecha: "f".into(),
+        archivos: vec![ResultadoArchivo {
+            ruta: "/r/a.pdf".into(), nivel: Nivel::SinHallazgos, regla: String::new(), categorias: vec![], paginas_sin_texto: vec![2, 4],
+        }],
+        no_analizados: vec![
+            ("/r/g.docx".into(), Motivo::DemasiadoGrande),
+            ("/r/h.xlsx".into(), Motivo::Ilegible("dañado".into())),
+        ],
+        otros_archivos: 0,
+    };
+    let h = html(&inf);
+    assert!(h.contains("demasiado grande (más de 200 MB)"));
+    assert!(h.contains("no se pudo leer: dañado"));
+    assert!(h.contains("2, 4"));
+    assert!(h.contains("Sin hallazgos"));
+}
+
+#[test]
+fn pdf_valido() {
+    let (_d, inf) = corpus();
+    let b = pdf(&inf).unwrap();
+    assert!(b.starts_with(b"%PDF"));
+    let doc = mupdf::Document::from_bytes(&b, "application/pdf").unwrap();
+    assert!(doc.page_count().unwrap() >= 1);
+    let pg = doc.load_page(0).unwrap().bounds().unwrap();
+    assert!((pg.x1 - pg.x0 - 612.0).abs() < 1.0 && (pg.y1 - pg.y0 - 792.0).abs() < 1.0);
+}
+
+#[test]
+fn pdf_varias_paginas_estable() {
+    let mut inf = corpus().1;
+    let base = inf.archivos[0].clone();
+    for i in 0..120 {
+        let mut a = base.clone();
+        a.ruta = format!("/datos/carpeta/archivo_{i}.docx").into();
+        inf.archivos.push(a);
+    }
+    for _ in 0..10 {
+        let b = pdf(&inf).unwrap();
+        let doc = mupdf::Document::from_bytes(&b, "application/pdf").unwrap();
+        assert!(doc.page_count().unwrap() >= 5);
+        assert!(norm(&texto_pdf(&b)).contains(PIE2));
+    }
+}
+
+/// Genera la muestra para revisión visual cuando `LUPA_MUESTRA` apunta a una carpeta.
+#[test]
+fn generar_muestra() {
+    let Ok(dir) = std::env::var("LUPA_MUESTRA") else { return };
+    let (_d, inf) = corpus();
+    std::fs::write(format!("{dir}/informe-muestra.html"), html(&inf)).unwrap();
+    std::fs::write(format!("{dir}/informe-muestra.pdf"), pdf(&inf).unwrap()).unwrap();
+}

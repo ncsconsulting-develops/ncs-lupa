@@ -11,6 +11,32 @@ pub enum Categoria {
     Salud, Biometrico, OrigenEtnico, VidaSexual, Sindical, Politica, Religion, Socioeconomico, Nna,
 }
 
+impl Categoria {
+    /// Nombre para mostrar, en español.
+    pub fn nombre(&self) -> &'static str {
+        match self {
+            Categoria::Rut => "RUT",
+            Categoria::Correo => "correo electrónico",
+            Categoria::Telefono => "teléfono",
+            Categoria::Tarjeta => "tarjeta de pago",
+            Categoria::CuentaBancaria => "cuenta bancaria",
+            Categoria::Direccion => "dirección",
+            Categoria::FechaNacimiento => "fecha de nacimiento",
+            Categoria::Nombre => "nombre",
+            Categoria::Patente => "patente",
+            Categoria::Salud => "salud",
+            Categoria::Biometrico => "biométricos",
+            Categoria::OrigenEtnico => "origen étnico",
+            Categoria::VidaSexual => "vida sexual",
+            Categoria::Sindical => "afiliación sindical",
+            Categoria::Politica => "opiniones políticas",
+            Categoria::Religion => "creencias religiosas",
+            Categoria::Socioeconomico => "situación socioeconómica",
+            Categoria::Nna => "niños, niñas o adolescentes",
+        }
+    }
+}
+
 #[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Confianza { Alta, Media }
 

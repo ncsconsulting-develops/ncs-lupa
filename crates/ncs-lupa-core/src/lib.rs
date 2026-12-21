@@ -4,6 +4,7 @@
 
 pub mod analizar;
 pub mod detectar;
+pub mod exportar;
 pub mod leer;
 pub mod mascara;
 pub mod modelo;
