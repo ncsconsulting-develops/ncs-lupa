@@ -3,10 +3,13 @@
 //! Orquesta los detectores sobre un fragmento.
 
 pub mod contacto;
+pub mod direccion;
 pub mod fechas;
 pub mod financiero;
+pub mod nombre;
 pub mod patente;
 pub mod rut;
+pub mod sensibles;
 
 use crate::modelo::{Fragmento, Hallazgo};
 use crate::reglas::{normalizar, Reglas};
@@ -22,7 +25,7 @@ pub(crate) fn huella(normalizado: &str) -> u64 {
 
 const SEPARADORES: [char; 3] = ['|', '\n', '\r'];
 
-fn contiene_termino(norm: &str, terminos: &[&[String]]) -> bool {
+pub(crate) fn contiene_termino(norm: &str, terminos: &[&[String]]) -> bool {
     terminos.iter().flat_map(|l| l.iter()).any(|t| {
         !t.is_empty()
             && norm.match_indices(t.as_str()).any(|(i, m)| {
@@ -58,10 +61,15 @@ pub(crate) fn hay_contexto(texto: &str, inicio: usize, ventana: usize, terminos:
 
 pub fn detectar(fr: &Fragmento, reglas: &Reglas) -> Vec<Hallazgo> {
     let mut v = Vec::new();
-    rut::detectar(fr, &mut v);
-    contacto::detectar(fr, reglas, &mut v);
+    // Inicio (en bytes) de cada identificador personal; solo vive dentro de esta llamada.
+    let mut ident: Vec<usize> = Vec::new();
+    rut::detectar(fr, &mut v, &mut ident);
+    contacto::detectar(fr, reglas, &mut v, &mut ident);
+    nombre::detectar(fr, reglas, &mut v, &mut ident);
+    direccion::detectar(fr, reglas, &mut v);
     financiero::detectar(fr, reglas, &mut v);
     fechas::detectar(fr, reglas, &mut v);
     patente::detectar(fr, reglas, &mut v);
+    sensibles::detectar(fr, reglas, &ident, &mut v);
     v
 }

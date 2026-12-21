@@ -49,6 +49,10 @@ pub struct Reglas {
     pub contexto_nombre: Vec<String>,
     pub vocabulario: BTreeMap<Categoria, Vec<String>>,
     pub contexto_nna: Vec<String>,
+    /// Las 346 comunas con su ortografía oficial (`reglas/comunas.txt`).
+    pub comunas: Vec<String>,
+    /// Las mismas comunas, ya normalizadas, para comparar.
+    pub comunas_norm: Vec<String>,
 }
 
 fn norm_lista(v: Vec<String>) -> Vec<String> {
@@ -83,7 +87,15 @@ impl Reglas {
                 (cat, norm_lista(v))
             })
             .collect();
+        let comunas: Vec<String> = include_str!("../reglas/comunas.txt")
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+            .map(String::from)
+            .collect();
         Reglas {
+            comunas_norm: norm_lista(comunas.clone()),
+            comunas,
             contexto_telefono: norm_lista(c.contexto_telefono),
             contexto_cuenta: norm_lista(c.contexto_cuenta),
             bancos: norm_lista(c.bancos),

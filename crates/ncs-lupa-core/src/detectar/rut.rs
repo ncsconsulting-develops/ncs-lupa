@@ -56,7 +56,8 @@ fn hay_contexto(texto: &str, inicio: usize) -> bool {
     contexto().is_match(&previo)
 }
 
-pub fn detectar(fr: &Fragmento, salida: &mut Vec<Hallazgo>) {
+/// `pos` recibe el inicio (en bytes) de cada hallazgo emitido, en el mismo orden.
+pub fn detectar(fr: &Fragmento, salida: &mut Vec<Hallazgo>, pos: &mut Vec<usize>) {
     let candidatos = con_guion()
         .find_iter(&fr.texto)
         .map(|m| (m, false))
@@ -69,6 +70,7 @@ pub fn detectar(fr: &Fragmento, salida: &mut Vec<Hallazgo>) {
             }
         }
         if let Some(norm) = normalizar(m.as_str()) {
+            pos.push(m.start());
             salida.push(Hallazgo {
                 categoria: Categoria::Rut,
                 confianza: Confianza::Alta,

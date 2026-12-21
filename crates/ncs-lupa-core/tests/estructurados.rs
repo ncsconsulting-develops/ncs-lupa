@@ -56,9 +56,8 @@ fn telefono_sin_prefijo_con_contexto() {
 
 #[test]
 fn telefono_encabezado_de_tabla() {
-    let h = hallar("Nombre: Ana | Teléfono: 987654321 | Folio: 912345678");
+    // El nombre «Ana» es otro hallazgo (detector de nombres); aquí solo importa el teléfono.
     let t = solo("Nombre: Ana | Teléfono: 987654321 | Folio: 912345678", Categoria::Telefono);
-    assert_eq!(h.len(), 1);
     assert_eq!(t.len(), 1);
     assert_eq!(t[0].confianza, Confianza::Media);
 }

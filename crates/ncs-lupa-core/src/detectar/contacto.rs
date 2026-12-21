@@ -31,7 +31,8 @@ fn solo_digitos(s: &str) -> String {
     s.chars().filter(char::is_ascii_digit).collect()
 }
 
-fn emitir(fr: &Fragmento, nac: &str, conf: Confianza, salida: &mut Vec<Hallazgo>) {
+fn emitir(fr: &Fragmento, nac: &str, conf: Confianza, inicio: usize, salida: &mut Vec<Hallazgo>, pos: &mut Vec<usize>) {
+    pos.push(inicio);
     let completo = format!("+56{nac}");
     salida.push(Hallazgo {
         categoria: Categoria::Telefono,
@@ -42,9 +43,11 @@ fn emitir(fr: &Fragmento, nac: &str, conf: Confianza, salida: &mut Vec<Hallazgo>
     });
 }
 
-pub fn detectar(fr: &Fragmento, reglas: &Reglas, salida: &mut Vec<Hallazgo>) {
+/// `pos` recibe el inicio (en bytes) de cada hallazgo emitido, en el mismo orden.
+pub fn detectar(fr: &Fragmento, reglas: &Reglas, salida: &mut Vec<Hallazgo>, pos: &mut Vec<usize>) {
     for m in correo().find_iter(&fr.texto) {
         let norm = m.as_str().to_lowercase();
+        pos.push(m.start());
         salida.push(Hallazgo {
             categoria: Categoria::Correo,
             confianza: Confianza::Alta,
@@ -58,7 +61,7 @@ pub fn detectar(fr: &Fragmento, reglas: &Reglas, salida: &mut Vec<Hallazgo>) {
     for c in con_prefijo().captures_iter(&fr.texto) {
         if let (Some(todo), Some(nac)) = (c.get(0), c.get(1)) {
             ocupado.push((todo.start(), todo.end()));
-            emitir(fr, &solo_digitos(nac.as_str()), Confianza::Alta, salida);
+            emitir(fr, &solo_digitos(nac.as_str()), Confianza::Alta, todo.start(), salida, pos);
         }
     }
     for m in sin_prefijo().find_iter(&fr.texto) {
@@ -71,7 +74,7 @@ pub fn detectar(fr: &Fragmento, reglas: &Reglas, salida: &mut Vec<Hallazgo>) {
             continue;
         }
         if hay_contexto(&fr.texto, m.start(), 30, &[&reglas.contexto_telefono]) {
-            emitir(fr, &solo_digitos(m.as_str()), Confianza::Media, salida);
+            emitir(fr, &solo_digitos(m.as_str()), Confianza::Media, m.start(), salida, pos);
         }
     }
 }

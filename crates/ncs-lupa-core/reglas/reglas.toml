@@ -3,6 +3,8 @@
 #
 # Vocabulario y contextos del motor: son datos, no código.
 # Las comparaciones ignoran mayúsculas y tildes (la ñ cuenta como n).
+# comunas.txt (346 comunas, una por línea): Wikipedia, «Anexo:Comunas de Chile»,
+# https://es.wikipedia.org/wiki/Anexo:Comunas_de_Chile (texto wiki crudo), obtenida el 2026-12-21.
 
 contexto_telefono = [
   "tel", "tel.", "telefono", "tlf", "fono", "celular", "cel", "cel.", "movil", "whatsapp",
@@ -32,7 +34,7 @@ contexto_patente = [
 contexto_nombre = [
   "nombre", "nombres", "apellido", "apellidos", "nombre completo", "nombre y apellido", "sr.", "sra.",
   "don", "dona", "paciente", "titular", "trabajador", "trabajadora", "cliente", "apoderado", "apoderada",
-  "funcionario", "funcionaria",
+  "funcionario", "funcionaria", "alumno", "alumna",
 ]
 
 contexto_nna = [
