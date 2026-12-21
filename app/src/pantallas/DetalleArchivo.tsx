@@ -10,7 +10,7 @@ export function DetalleArchivo({ archivo }: { archivo: Archivo | null }) {
   if (!archivo) return <p className="tenue">{t("resultados.sin_seleccion")}</p>;
   return (
     <article aria-label={nombreDe(archivo.ruta)}>
-      <h3>{nombreDe(archivo.ruta)}</h3>
+      <h3 aria-live="polite">{nombreDe(archivo.ruta)}</h3>
       <p className="tenue ruta">
         {t("resultados.ruta")}: {archivo.ruta}
       </p>

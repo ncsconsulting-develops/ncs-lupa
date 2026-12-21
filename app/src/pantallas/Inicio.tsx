@@ -9,11 +9,12 @@ const EXTENSIONES = ["pdf", "docx", "xlsx", "xlsm", "xls", "ods", "csv", "txt"];
 
 interface Props {
   error: string | null;
+  aviso: string | null;
   alElegir: (rutas: string[]) => void;
   alVerGarantias: () => void;
 }
 
-export function Inicio({ error, alElegir, alVerGarantias }: Props) {
+export function Inicio({ error, aviso, alElegir, alVerGarantias }: Props) {
   const [encima, setEncima] = useState(false);
   const elegir = useRef(alElegir);
   elegir.current = alElegir;
@@ -53,6 +54,11 @@ export function Inicio({ error, alElegir, alVerGarantias }: Props) {
     <section className="inicio" aria-labelledby="inicio-titulo">
       <h1 id="inicio-titulo">{t("inicio.titulo")}</h1>
       <p className="tenue">{t("inicio.descripcion")}</p>
+      {aviso && (
+        <p className="tenue" role="status">
+          {aviso}
+        </p>
+      )}
       {error && (
         <p className="aviso-error" role="alert">
           {error}

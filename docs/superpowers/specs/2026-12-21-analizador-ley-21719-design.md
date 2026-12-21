@@ -23,8 +23,8 @@ diagnóstico.
 - Analizar archivos sueltos o carpetas completas (con subcarpetas) de PDF, DOCX, XLSX/XLS/ODS, CSV, TXT.
 - Detectar datos personales comunes y datos sensibles (sección 4), con ejemplos **enmascarados**.
 - Nivel de riesgo por archivo y global (bajo / medio / alto) con reglas visibles: el usuario ve por qué.
-- Exportar el informe localmente (PDF y CSV) y un **borrador de inventario de datos** (qué archivo, qué categorías,
-  cuántas apariciones) como punto de partida del registro de actividades de tratamiento.
+- Exportar el informe localmente (PDF y CSV) y un **borrador de inventario de datos personales por archivo** (qué archivo, qué
+  categorías, cuántas apariciones).
 - Garantía de privacidad demostrable (sección 5).
 - Español primero; inglés después (mismo esquema que NCS PDF).
 
@@ -81,8 +81,8 @@ confianza (alta / media). Las reglas viven en un archivo de datos versionado par
 
 **Datos sensibles (art. 2 letra g y categorías especiales)** — por vocabulario con contexto, confianza media:
 salud (diagnósticos, licencias médicas, isapre/Fonasa con datos clínicos), biométricos (huella, reconocimiento
-facial), origen racial o étnico, orientación sexual o vida sexual, afiliación sindical, opiniones políticas, creencias
-religiosas o filosóficas, situación socioeconómica (cuando la ley la incluya; confirmar con el texto vigente).
+facial), origen racial o étnico, orientación sexual o vida sexual, afiliación sindical, afiliación política o convicciones ideológicas, creencias
+religiosas o filosóficas, situación socioeconómica (art. 2 g; confirmado).
 
 **Niños, niñas y adolescentes:** datos personales junto a «alumno», «menor», «apoderado», «curso», edad < 18.
 Suben el riesgo.

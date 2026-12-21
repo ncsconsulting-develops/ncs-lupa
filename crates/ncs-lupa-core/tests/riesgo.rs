@@ -22,7 +22,7 @@ fn vacio_sin_hallazgos() {
 fn sensible_alto_con_nombres_en_orden() {
     assert_eq!(evaluar(&[cat(Categoria::Salud, 1)]), (Nivel::Alto, "Contiene datos sensibles (salud)".into()));
     let r = evaluar(&[cat(Categoria::Socioeconomico, 1), cat(Categoria::Biometrico, 1), cat(Categoria::Salud, 1)]);
-    assert_eq!(r.1, "Contiene datos sensibles (salud, biométricos, situación socioeconómica)");
+    assert_eq!(r.1, "Contiene datos sensibles (salud, biométricos o perfil biológico, situación socioeconómica). Datos de situación socioeconómica u obligaciones económicas: la ley los trata con reglas propias.");
     let todas = [
         Categoria::Salud, Categoria::Biometrico, Categoria::OrigenEtnico, Categoria::VidaSexual,
         Categoria::Sindical, Categoria::Politica, Categoria::Religion, Categoria::Socioeconomico,
@@ -30,13 +30,13 @@ fn sensible_alto_con_nombres_en_orden() {
     .map(|c| cat(c, 1));
     assert_eq!(
         evaluar(&todas).1,
-        "Contiene datos sensibles (salud, biométricos, origen étnico, vida sexual, afiliación sindical, opiniones políticas, creencias religiosas, situación socioeconómica)"
+        "Contiene datos sensibles (salud, biométricos o perfil biológico, origen étnico o racial, vida sexual, orientación sexual o identidad de género, afiliación sindical o gremial, afiliación política o convicciones ideológicas, creencias religiosas, situación socioeconómica). Datos de situación socioeconómica u obligaciones económicas: la ley los trata con reglas propias."
     );
 }
 
 #[test]
 fn nna_financiero_y_muchos_rut_son_altos() {
-    assert_eq!(evaluar(&[cat(Categoria::Nna, 1)]), (Nivel::Alto, "Contiene datos de niños, niñas o adolescentes".into()));
+    assert_eq!(evaluar(&[cat(Categoria::Nna, 1)]), (Nivel::Alto, "Posibles datos de niños, niñas o adolescentes (art. 16 quáter de la Ley 19.628)".into()));
     assert_eq!(
         evaluar(&[cat(Categoria::Tarjeta, 1)]),
         (Nivel::Alto, "Contiene datos financieros (tarjeta o cuenta bancaria)".into())

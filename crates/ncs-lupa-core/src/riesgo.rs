@@ -7,6 +7,9 @@ use std::collections::{HashMap, HashSet};
 
 const MAX_EJEMPLOS: usize = 5;
 
+/// Matiz legal: la ley trata las obligaciones económicas con reglas propias (art. 13 a) de la Ley 19.628).
+const MATIZ_SOCIOECONOMICO: &str = "Datos de situación socioeconómica u obligaciones económicas: la ley los trata con reglas propias.";
+
 /// Categorías sensibles, en el orden de presentación.
 pub(crate) const SENSIBLES: [Categoria; 8] = [
     Categoria::Salud,
@@ -29,10 +32,15 @@ pub fn evaluar(cats: &[ResumenCategoria]) -> (Nivel, String) {
 
     let sensibles: Vec<&str> = SENSIBLES.iter().filter(|c| hay(**c)).map(|c| c.nombre()).collect();
     if !sensibles.is_empty() {
-        return (Nivel::Alto, format!("Contiene datos sensibles ({})", sensibles.join(", ")));
+        let mut motivo = format!("Contiene datos sensibles ({})", sensibles.join(", "));
+        if hay(Categoria::Socioeconomico) {
+            motivo.push_str(". ");
+            motivo.push_str(MATIZ_SOCIOECONOMICO);
+        }
+        return (Nivel::Alto, motivo);
     }
     if hay(Categoria::Nna) {
-        return (Nivel::Alto, "Contiene datos de niños, niñas o adolescentes".into());
+        return (Nivel::Alto, "Posibles datos de niños, niñas o adolescentes (art. 16 quáter de la Ley 19.628)".into());
     }
     if hay(Categoria::Tarjeta) || hay(Categoria::CuentaBancaria) {
         return (Nivel::Alto, "Contiene datos financieros (tarjeta o cuenta bancaria)".into());

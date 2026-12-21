@@ -7,6 +7,7 @@
   --panel: #1d2129;
   --panel-2: #262b35;
   --borde: #323845;
+  --borde-control: #6b7385; /* ≥ 3:1 sobre fondo y panel (WCAG 1.4.11) */
   --texto: #e7e9ee;
   --tenue: #a3aab8;
   --acento: #e2554a;
@@ -28,6 +29,7 @@
     --panel: #f7f8fa;
     --panel-2: #ffffff;
     --borde: #d3d7de;
+    --borde-control: #7c8392;
     --texto: #1b1e24;
     --tenue: #5a6170;
     --acento: #c23b30;
@@ -46,7 +48,7 @@ html, body, #raiz { margin: 0; height: 100%; background: var(--fondo); color: va
 button, select { font: inherit; color: inherit; }
 button, select {
   background: var(--panel-2);
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-control);
   border-radius: 6px;
   padding: 4px 10px;
   min-height: 32px;
@@ -57,9 +59,13 @@ button:hover { border-color: var(--tenue); }
 button:disabled { opacity: 0.5; cursor: default; }
 button.principal { background: var(--acento-fondo); border-color: var(--acento-fondo); color: var(--acento-texto); }
 button.enlace, button.enlace-orden, button.enlace-fila {
-  border: none; background: none; padding: 0 2px; min-height: 0; min-width: 0; color: var(--foco); text-decoration: underline; text-align: left;
+  border: none; background: none; padding: 4px 6px; min-height: 28px; min-width: 0; display: inline-flex; align-items: center;
+  color: var(--foco); text-decoration: underline; text-align: left;
 }
+td button.enlace-fila { width: 100%; min-height: 32px; }
 button.enlace-orden { color: inherit; text-decoration: none; font-weight: 600; }
+h1:focus { outline: none; }
+.vacio { margin: 16px 0; padding: 16px; background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; }
 :focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; } }
 
@@ -85,7 +91,7 @@ p { line-height: 1.5; }
 .inicio { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 4px; }
 .zona {
   margin: 16px 0; padding: 40px 20px; text-align: center; background: var(--panel);
-  border: 2px dashed var(--borde); border-radius: 12px; display: flex; flex-direction: column; gap: 14px; align-items: center;
+  border: 2px dashed var(--borde-control); border-radius: 12px; display: flex; flex-direction: column; gap: 14px; align-items: center;
 }
 .zona-activa { border-color: var(--foco); background: var(--panel-2); }
 .zona-texto { margin: 0; font-size: 16px; }

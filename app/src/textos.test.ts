@@ -20,8 +20,37 @@ describe("garantías", () => {
   it("ningún texto promete bloqueo de red por el sistema ni certificación", () => {
     const todo = JSON.stringify(es).toLowerCase();
     for (const prohibido of ["certifica", "cumple", "abogad", "precio"]) expect(todo).not.toContain(prohibido);
-    const visibles = Object.entries(es.garantias.capas).filter(([k]) => k !== "sistema");
-    expect(JSON.stringify(visibles).toLowerCase()).not.toContain("bloquea");
+    // Incluye la capa «sistema», aunque hoy no se muestre: la frase prohibida no debe vivir en el catálogo.
+    expect(JSON.stringify(es.garantias.capas).toLowerCase()).not.toContain("bloquea");
+    expect(es.garantias.capas.sistema).not.toContain("El sistema bloquea la red");
+  });
+  it("la capa del sistema sigue sin mostrarse mientras no esté verificada", () => {
+    expect(capasGarantias()).not.toContain("sistema");
+  });
+});
+
+describe("alcance y matices legales", () => {
+  it("el resultado sin hallazgos no afirma ausencia de datos (B-1)", () => {
+    expect(es.resultados.sin_hallazgos_archivo).toBe(
+      "NCS Lupa no detectó datos personales en este archivo con sus reglas. Esto no asegura que no los contenga.",
+    );
+    expect(es.resultados.alcance).toBe(
+      "Este informe es una ayuda de revisión: detecta patrones conocidos y puede omitir datos o marcar de más. No es una evaluación de cumplimiento de la ley.",
+    );
+  });
+  it("avisos de indicio y de nivel de riesgo", () => {
+    expect(es.resultados.aviso_sensibles).toContain("indicio que usted debe revisar, no una conclusión sobre una persona");
+    expect(es.resultados.aviso_nivel).toBe("El nivel de riesgo es un criterio de NCS Lupa para ordenar la revisión. No es una clasificación legal.");
+  });
+  it("categorías alineadas con el art. 2 g) de la Ley 19.628", () => {
+    expect(es.categoria.Biometrico).toBe("biométricos o perfil biológico");
+    expect(es.categoria.OrigenEtnico).toBe("origen étnico o racial");
+    expect(es.categoria.VidaSexual).toBe("vida sexual, orientación sexual o identidad de género");
+    expect(es.categoria.Sindical).toBe("afiliación sindical o gremial");
+    expect(es.categoria.Politica).toBe("afiliación política o convicciones ideológicas");
+  });
+  it("ningún texto menciona el registro de actividades de tratamiento", () => {
+    expect(JSON.stringify(es).toLowerCase()).not.toContain("registro de actividades");
   });
 });
 

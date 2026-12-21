@@ -1,9 +1,10 @@
 {
   "app": {
     "nombre": "NCS Lupa",
-    "lema": "Analizador de documentos según la Ley 21.719",
+    "lema": "Datos personales en sus documentos · Ley 21.719",
     "garantias": "Privacidad",
-    "volver": "Volver"
+    "volver": "Volver",
+    "cancelado": "Análisis cancelado. No se guardó ningún resultado."
   },
   "inicio": {
     "titulo": "¿Qué desea analizar?",
@@ -25,15 +26,20 @@
     "archivo_actual": "Archivo actual",
     "barra": "Avance del análisis",
     "cancelar": "Cancelar",
-    "cancelando": "Cancelando"
+    "cancelando": "Cancelando…"
   },
   "resultados": {
     "titulo": "Resultados",
     "otra": "Analizar otra carpeta",
+    "alcance": "Este informe es una ayuda de revisión: detecta patrones conocidos y puede omitir datos o marcar de más. No es una evaluación de cumplimiento de la ley.",
+    "aviso_sensibles": "Los datos sensibles se detectan por palabras clave. Una coincidencia es un indicio que usted debe revisar, no una conclusión sobre una persona.",
+    "aviso_nivel": "El nivel de riesgo es un criterio de NCS Lupa para ordenar la revisión. No es una clasificación legal.",
+    "vacio": "No se encontraron archivos que NCS Lupa pueda leer en lo que eligió. Revise los formatos admitidos (PDF, Word, Excel, CSV y texto) e intente con otra carpeta.",
+    "vacio_boton": "Elegir otra carpeta",
     "resumen": "Resumen",
     "tarjeta": {
       "analizados": "Archivos analizados",
-      "con_hallazgos": "Con datos personales",
+      "con_hallazgos": "Con hallazgos",
       "alto": "Riesgo alto",
       "medio": "Riesgo medio",
       "bajo": "Riesgo bajo",
@@ -58,7 +64,7 @@
     "confianza": "Confianza {valor}",
     "cantidad": "{cantidad} hallazgos, {distintos} distintos",
     "ejemplos": "Ejemplos enmascarados",
-    "sin_hallazgos_archivo": "No se encontraron datos personales en este archivo.",
+    "sin_hallazgos_archivo": "NCS Lupa no detectó datos personales en este archivo con sus reglas. Esto no asegura que no los contenga.",
     "paginas_sin_texto": "Páginas sin texto (posible imagen escaneada, no se pudieron leer): {paginas}",
     "mostrar": "Mostrar en carpeta",
     "no_analizados": "Archivos que no se pudieron analizar",
@@ -80,8 +86,10 @@
     "filtro_pdf": "Documento PDF",
     "filtro_html": "Página HTML",
     "filtro_csv": "Hoja CSV",
-    "guardado": "Informe guardado.",
-    "error": "No se pudo guardar: {detalle}"
+    "guardando": "Guardando…",
+    "guardado": "Informe guardado en {carpeta}.",
+    "error": "No se pudo guardar el informe. Revise que tenga espacio y permiso en esa carpeta e intente de nuevo.",
+    "detalle": "({detalle})"
   },
   "nivel": {
     "Alto": "Alto",
@@ -104,11 +112,11 @@
     "Nombre": "nombre",
     "Patente": "patente",
     "Salud": "salud",
-    "Biometrico": "biométricos",
-    "OrigenEtnico": "origen étnico",
-    "VidaSexual": "vida sexual",
-    "Sindical": "afiliación sindical",
-    "Politica": "opiniones políticas",
+    "Biometrico": "biométricos o perfil biológico",
+    "OrigenEtnico": "origen étnico o racial",
+    "VidaSexual": "vida sexual, orientación sexual o identidad de género",
+    "Sindical": "afiliación sindical o gremial",
+    "Politica": "afiliación política o convicciones ideológicas",
     "Religion": "creencias religiosas",
     "Socioeconomico": "situación socioeconómica",
     "Nna": "niños, niñas o adolescentes"
@@ -136,7 +144,7 @@
       "abierto": "Es software libre (AGPL-3.0-or-later): cualquiera puede revisar el código.",
       "avion": "Funciona sin conexión. Puede probarlo en modo avión.",
       "cortafuegos": "Un tercero puede verificarlo: un cortafuegos de aplicaciones, como LuLu, muestra que NCS Lupa no intenta conectarse.",
-      "sistema": "El sistema bloquea la red."
+      "sistema": "macOS permite revisar las conexiones de cada aplicación en Monitor de actividad > Red."
     },
     "verificar": "Compruébelo usted mismo",
     "paso_firma": "Permisos de la aplicación firmados. Ejecute este comando en la Terminal:",
@@ -146,6 +154,9 @@
     "paso_avion": "Prueba del modo avión: desactive el wifi y el cable de red, abra NCS Lupa y analice una carpeta. El resultado es el mismo.",
     "copiar": "Copiar",
     "copiado": "Copiado",
+    "copiado_lector": "Copiado al portapapeles",
+    "fallo_copia": "No se pudo copiar. Selecciónelo y cópielo con ⌘C.",
+    "analisis_terminado": "El análisis terminó. Vuelva para ver los resultados.",
     "copiar_firma": "Copiar el comando de verificación",
     "copiar_codigo": "Copiar la dirección del código fuente"
   }

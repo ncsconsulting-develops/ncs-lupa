@@ -16,6 +16,11 @@ pub use pdf::pdf;
 pub(crate) const PIE_1: &str = "Informe generado por NCS Lupa (ncsconsulting.cl). No constituye una evaluación de cumplimiento.";
 pub(crate) const PIE_2: &str = "¿Quiere saber qué hacer con estos hallazgos? NCS Consulting realiza diagnósticos de protección de datos: www.ncsconsulting.cl";
 
+/// Avisos de alcance de los informes; el mismo texto está en `es.json` (resultados.alcance, aviso_sensibles, aviso_nivel).
+pub(crate) const AVISO_ALCANCE: &str = "Este informe es una ayuda de revisión: detecta patrones conocidos y puede omitir datos o marcar de más. No es una evaluación de cumplimiento de la ley.";
+pub(crate) const AVISO_SENSIBLES: &str = "Los datos sensibles se detectan por palabras clave. Una coincidencia es un indicio que usted debe revisar, no una conclusión sobre una persona.";
+pub(crate) const AVISO_NIVEL: &str = "El nivel de riesgo es un criterio de NCS Lupa para ordenar la revisión. No es una clasificación legal.";
+
 pub(crate) fn nivel_texto(n: Nivel) -> &'static str {
     match n {
         Nivel::Alto => "Alto",

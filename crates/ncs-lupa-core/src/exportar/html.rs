@@ -29,7 +29,7 @@ h1{font-size:20pt;margin:0 0 4pt 0}h2{font-size:13pt;margin:18pt 0 6pt 0;border-
 p{margin:3pt 0}table{border-collapse:collapse;width:100%}\
 th{text-align:left;background:#e8e8e8;padding:3pt;border:1px solid #bbb;font-size:9pt}\
 td{padding:3pt;border:1px solid #ccc;vertical-align:top;font-size:9pt}\
-.ej{font-size:8pt;color:#333}.pie{margin-top:20pt;border-top:1px solid #999;padding-top:6pt;font-size:9pt}\
+.ej{font-size:8pt;color:#333}.aviso{margin-top:20pt;font-size:9pt;color:#333}.pie{margin-top:20pt;border-top:1px solid #999;padding-top:6pt;font-size:9pt}\
 .nivel-Alto{font-weight:bold;color:#a00000}.nivel-Medio{font-weight:bold;color:#8a5a00}.nivel-Bajo{color:#1a5a1a}";
 
 fn clase(n: Nivel) -> String {
@@ -78,7 +78,7 @@ pub fn html(inf: &Informe) -> String {
         }
     }
     if por_cat.is_empty() {
-        h.push_str("<p>No se encontraron datos personales.</p>\n");
+        h.push_str("<p>NCS Lupa no detectó datos personales con sus reglas. Esto no asegura que los archivos no los contengan.</p>\n");
     } else {
         h.push_str("<table><tr><th>Categoría</th><th>Hallazgos</th><th>Archivos</th></tr>\n");
         for (c, (cant, arch)) in &por_cat {
@@ -156,6 +156,14 @@ pub fn html(inf: &Informe) -> String {
         h.push_str("</table>\n");
     }
 
-    let _ = write!(h, "<div class=\"pie\"><p>{}</p><p>{}</p></div>\n</body></html>\n", esc(PIE_1), esc(PIE_2));
+    let _ = write!(
+        h,
+        "<div class=\"aviso\"><p>{}</p><p>{}</p><p>{}</p></div>\n<div class=\"pie\"><p>{}</p><p>{}</p></div>\n</body></html>\n",
+        esc(AVISO_ALCANCE),
+        esc(AVISO_SENSIBLES),
+        esc(AVISO_NIVEL),
+        esc(PIE_1),
+        esc(PIE_2)
+    );
     h
 }

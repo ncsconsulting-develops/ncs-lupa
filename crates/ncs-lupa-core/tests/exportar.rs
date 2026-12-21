@@ -138,6 +138,48 @@ fn pie_literal() {
     assert!(t.contains(PIE2), "{t}");
 }
 
+const AVISO_ALCANCE: &str = "Este informe es una ayuda de revisión: detecta patrones conocidos y puede omitir datos o marcar de más. No es una evaluación de cumplimiento de la ley.";
+const AVISO_SENSIBLES: &str = "Los datos sensibles se detectan por palabras clave. Una coincidencia es un indicio que usted debe revisar, no una conclusión sobre una persona.";
+const AVISO_NIVEL: &str = "El nivel de riesgo es un criterio de NCS Lupa para ordenar la revisión. No es una clasificación legal.";
+
+#[test]
+fn avisos_de_alcance_en_html_y_pdf() {
+    let (_d, inf) = corpus();
+    let h = html(&inf);
+    let t = norm(&texto_pdf(&pdf_bytes(&inf)));
+    for aviso in [AVISO_ALCANCE, AVISO_SENSIBLES, AVISO_NIVEL] {
+        assert!(h.contains(aviso), "html sin: {aviso}");
+        assert!(t.contains(aviso), "pdf sin: {aviso}");
+    }
+    // los avisos van junto al pie, antes de él, y el pie sigue literal
+    assert!(h.find(AVISO_NIVEL).unwrap() < h.find(PIE1).unwrap());
+}
+
+#[test]
+fn sin_hallazgos_no_afirma_ausencia() {
+    let inf = Informe {
+        version: "0".into(),
+        fecha: "f".into(),
+        archivos: vec![ResultadoArchivo {
+            ruta: "/r/a.txt".into(), nivel: Nivel::SinHallazgos, regla: String::new(), categorias: vec![], paginas_sin_texto: vec![],
+        }],
+        no_analizados: vec![],
+        otros_archivos: 0,
+    };
+    let h = html(&inf);
+    assert!(h.contains("NCS Lupa no detectó datos personales con sus reglas. Esto no asegura que los archivos no los contengan."));
+    assert!(!h.contains("No se encontraron datos personales"));
+}
+
+#[test]
+fn nombres_de_categoria_segun_la_ley() {
+    assert_eq!(Categoria::Biometrico.nombre(), "biométricos o perfil biológico");
+    assert_eq!(Categoria::OrigenEtnico.nombre(), "origen étnico o racial");
+    assert_eq!(Categoria::VidaSexual.nombre(), "vida sexual, orientación sexual o identidad de género");
+    assert_eq!(Categoria::Sindical.nombre(), "afiliación sindical o gremial");
+    assert_eq!(Categoria::Politica.nombre(), "afiliación política o convicciones ideológicas");
+}
+
 #[test]
 fn html_autocontenido() {
     let (_d, inf) = corpus();
