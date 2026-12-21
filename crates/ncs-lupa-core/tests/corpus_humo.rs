@@ -8,7 +8,6 @@ mod comun;
 
 use comun::*;
 use ncs_lupa_core::analizar::{analizar, Progreso};
-use ncs_lupa_core::modelo::Nivel;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 
@@ -45,13 +44,19 @@ fn genera_corpus_humo() {
     std::fs::write(dir.join("sin-datos.txt"), "Este documento no contiene datos personales.\n").unwrap();
     std::fs::write(dir.join("LEEME.txt"), "Corpus de la prueba de humo de NCS Lupa. Todos los datos son ficticios.\n").unwrap();
 
-    // El corpus generado debe producir hallazgos con el motor.
-    let rutas: Vec<PathBuf> = ["ficha.txt", "clientes.csv", "contrato.docx", "planilla.xlsx", "informe.pdf"]
-        .iter()
-        .map(|n| dir.join(n))
-        .collect();
+    // El corpus generado debe producir hallazgos con el motor, y el archivo sin datos ninguno.
     let sin_progreso = |_: Progreso| {};
+    let con_datos = ["ficha.txt", "clientes.csv", "contrato.docx", "planilla.xlsx", "informe.pdf"];
+    let mut rutas: Vec<PathBuf> = con_datos.iter().map(|n| dir.join(n)).collect();
+    rutas.push(dir.join("sin-datos.txt"));
     let inf = analizar(&rutas, &sin_progreso, &AtomicBool::new(false));
-    assert_eq!(inf.archivos.len(), 5);
-    assert!(inf.archivos.iter().all(|a| a.nivel != Nivel::Bajo || !a.categorias.is_empty()));
+    assert_eq!(inf.archivos.len(), 6);
+    for a in &inf.archivos {
+        let nombre = a.ruta.file_name().unwrap().to_str().unwrap();
+        if nombre == "sin-datos.txt" {
+            assert!(a.categorias.is_empty(), "{nombre}: {:?}", a.categorias);
+        } else {
+            assert!(!a.categorias.is_empty(), "{nombre} sin categorías");
+        }
+    }
 }

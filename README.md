@@ -12,7 +12,7 @@ una persona ni constituye asesoría legal.
 - Analiza carpetas y archivos PDF, Word (.docx), planillas (.xlsx, .xlsm, .xls, .ods), .csv y .txt.
 - Detecta datos personales y los clasifica por categoría y nivel de riesgo. Los ejemplos que muestra van enmascarados.
 - Entrega un inventario por archivo y exporta el informe a HTML, PDF y CSV.
-- Funciona sin conexión: no necesita internet para nada.
+- Está pensada para funcionar sin conexión: no necesita internet (a confirmar en la prueba de humo con el Wi-Fi apagado).
 
 ## Privacidad: lo que se puede verificar
 
@@ -23,7 +23,7 @@ Lo siguiente está respaldado por pruebas y por el código fuente (detalle en `d
   versión que se distribuye.
 - **La interfaz no puede contactar orígenes externos:** la política de contenido (CSP) solo admite `ipc:` y
   `http://ipc.localhost`, y la interfaz no usa `fetch`, `XMLHttpRequest` ni `WebSocket`.
-- **El sandbox de macOS limita el acceso a archivos** a lo que usted elige con el diálogo o arrastra a la ventana.
+- **El sandbox de macOS limita el acceso a archivos** a lo que usted elige con el diálogo o arrastra a la ventana (a confirmar en la prueba de humo: la carpeta elegida por diálogo y por arrastre aún no se probó).
 - **Código abierto:** cualquiera puede revisarlo.
 
 Lo que **no** se afirma: que el sistema operativo bloquee la red de la app. La app lleva el permiso

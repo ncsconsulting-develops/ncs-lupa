@@ -15,6 +15,9 @@ source scripts/entorno.sh
 export RUSTFLAGS="--remap-path-prefix=$HOME=~"
 perfil="ncs-pdf-notarizacion"
 notarizar="${NOTARIZAR:-}"
+tmp_zip=""
+tmp_prep=""
+trap 'rm -rf "${tmp_zip:-}" "${tmp_prep:-}"' EXIT
 
 echo "→ Avisos de terceros y licencias"
 (cd app && npm ci --silent && npm run --silent licencias)
@@ -58,22 +61,27 @@ codesign -dv "$app" 2>&1 | grep -E "Authority|TeamIdentifier|flags|Timestamp" ||
 
 if [[ -n "$notarizar" ]]; then
   echo "→ Notarización de la .app"
-  zip="$(mktemp -d)/NCS-Lupa.zip"
+  tmp_zip="$(mktemp -d)"
+  zip="$tmp_zip/NCS-Lupa.zip"
   ditto -c -k --keepParent "$app" "$zip"
   xcrun notarytool submit "$zip" --keychain-profile "$perfil" --wait
   xcrun stapler staple "$app"
   # El .dmg que armó Tauri contiene la .app sin engrapar: se rearma con la engrapada, se firma y se notariza.
   echo "→ Notarización del .dmg"
   rm -f "$dmg"
-  prep="$(mktemp -d)"
-  cp -R "$app" "$prep/"
-  ln -s /Applications "$prep/Applications"
-  hdiutil create -volname "NCS Lupa" -srcfolder "$prep" -ov -format UDZO "$dmg"
+  tmp_prep="$(mktemp -d)"
+  cp -R "$app" "$tmp_prep/"
+  ln -s /Applications "$tmp_prep/Applications"
+  hdiutil create -volname "NCS Lupa" -srcfolder "$tmp_prep" -ov -format UDZO "$dmg"
   codesign --force --sign "$identidad" --timestamp "$dmg"
   xcrun notarytool submit "$dmg" --keychain-profile "$perfil" --wait
   xcrun stapler staple "$dmg"
   xcrun stapler validate "$app"
   xcrun stapler validate "$dmg"
+  echo "→ Verificación tras engrapar"
+  codesign --verify --deep --strict --verbose=2 "$app"
+  codesign --verify --verbose=2 "$dmg"
+  bash scripts/verificar-privacidad.sh "$app"
 fi
 
 echo "→ Gatekeeper"
