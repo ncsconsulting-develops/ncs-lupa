@@ -22,6 +22,26 @@ fallo() {
 
 sangrar() { sed 's/^/    /' >&2; }
 
+# buscar "descripción" "patrón" ruta...: falla si falta una ruta, si grep falla (rc >= 2) o si hay coincidencias.
+buscar() {
+  local desc="$1" patron="$2" ruta salida rc
+  shift 2
+  for ruta in "$@"; do
+    if [ ! -e "$ruta" ]; then
+      fallo "$desc: no existe la ruta $ruta"
+      return
+    fi
+  done
+  salida="$(grep -rnE ${GREP_EXTRA:-} -e "$patron" "$@" 2>&1)"
+  rc=$?
+  if [ "$rc" -eq 0 ]; then
+    fallo "$desc:"
+    printf '%s\n' "$salida" | sangrar
+  elif [ "$rc" -ne 1 ]; then
+    fallo "$desc: grep terminó con código $rc: $salida"
+  fi
+}
+
 TAURI_DIR="app/src-tauri"
 CONF="$TAURI_DIR/tauri.conf.json"
 CAPS="$TAURI_DIR/capabilities/default.json"
@@ -59,30 +79,44 @@ for destino in "" "aarch64-apple-darwin" "x86_64-apple-darwin"; do
   fi
 done
 
-# 3. tauri.conf.json: sin plugins y CSP sin orígenes http(s) externos.
+# 3. tauri.conf.json: sin plugins y CSP estricta (cada fuente de cada directiva en una lista cerrada).
 echo "[3/8] tauri.conf.json (plugins y CSP)"
-if ! SALIDA="$(python3 -I - "$CONF" <<'PY'
+if ! SALIDA="$(python3 -I - "$CONF" <<'PY' 2>&1
 import json, re, sys
 conf = json.load(open(sys.argv[1], encoding="utf-8"))
 errores = []
 if "plugins" in conf:
-    errores.append('tauri.conf.json tiene un bloque "plugins"')
+    errores.append('tiene un bloque "plugins"')
 seg = conf.get("app", {}).get("security", {})
-if not seg.get("csp"):
-    errores.append("tauri.conf.json no define app.security.csp")
-for clave in ("csp", "devCsp"):
+# Fuentes permitidas en producción: palabras clave sin red, esquemas locales y el IPC exacto.
+PERMITIDAS = {"'self'", "'unsafe-inline'", "'none'", "data:", "blob:", "ipc:", "http://ipc.localhost"}
+# Solo en devCsp: el servidor de desarrollo local.
+DEV = re.compile(r"^(ws|http)://localhost:[0-9]+$")
+def revisar(clave, dev):
     valor = seg.get(clave)
+    if valor is None:
+        if clave == "csp":
+            errores.append("no define app.security.csp")
+        return
     if not isinstance(valor, str):
-        continue
-    resto = valor.replace("http://ipc.localhost", "")
-    if re.search(r"https?://", resto):
-        errores.append(f"la CSP ({clave}) contiene un origen http(s) distinto de http://ipc.localhost")
+        errores.append("la CSP (%s) no es una cadena: %r" % (clave, valor))
+        return
+    for directiva in valor.split(";"):
+        partes = directiva.split()
+        if not partes:
+            continue
+        for fuente in partes[1:]:
+            if fuente in PERMITIDAS or (dev and DEV.match(fuente)):
+                continue
+            errores.append("la CSP (%s) tiene una fuente no permitida en %s: %s" % (clave, partes[0], fuente))
+revisar("csp", False)
+revisar("devCsp", True)
 for e in errores:
     print(e)
 sys.exit(1 if errores else 0)
 PY
 )"; then
-  while IFS= read -r linea; do [ -n "$linea" ] && fallo "$linea"; done <<<"$SALIDA"
+  fallo "$CONF: $SALIDA"
 fi
 
 # 4. capabilities: exactamente los 4 permisos de la tarea 1.
@@ -118,19 +152,16 @@ PY
 fi
 
 # 6. Interfaz sin APIs de red.
-echo "[6/8] app/src sin APIs de red"
-if SALIDA="$(grep -rnE 'fetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|navigator\.connection' app/src 2>/dev/null)"; then
-  fallo "app/src usa APIs de red:"
-  printf '%s\n' "$SALIDA" | sangrar
-fi
+echo "[6/8] app/src y app/index.html sin APIs de red"
+buscar "la interfaz usa APIs de red" \
+  '\bfetch\b|XMLHttpRequest|WebSocket|EventSource|sendBeacon|navigator\.connection' \
+  app/src app/index.html
 
 # 7. Rust sin sockets fuera de la sonda.
-echo "[7/8] Rust sin std::net, TcpStream ni UdpSocket"
-if SALIDA="$(grep -rnE 'std::net|TcpStream|UdpSocket' --include='*.rs' --exclude='prueba_red.rs' \
-    "$TAURI_DIR/src" "$TAURI_DIR/build.rs" crates 2>/dev/null)"; then
-  fallo "código Rust con sockets fuera de prueba_red.rs:"
-  printf '%s\n' "$SALIDA" | sangrar
-fi
+echo "[7/8] Rust sin std::net, core::net, net::, TcpStream, TcpListener ni UdpSocket"
+GREP_EXTRA="--include=*.rs --exclude=prueba_red.rs" buscar "código Rust con sockets fuera de prueba_red.rs" \
+  'std::net|core::net|\bnet::|TcpStream|TcpListener|UdpSocket' \
+  "$TAURI_DIR/src" "$TAURI_DIR/build.rs" crates
 
 # 8. Entitlements del .app firmado (solo si se pasa uno).
 echo "[8/8] entitlements del .app"
