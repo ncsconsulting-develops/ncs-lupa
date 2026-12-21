@@ -6,4 +6,4 @@
   nivel de riesgo por archivo y ejemplos enmascarados.
 - Informe exportable a HTML, PDF y CSV.
 - Sin código de red; interfaz con política de contenido estricta; sandbox de macOS con acceso a lo que usted elige (a confirmar en la prueba de humo).
-- Instalador de macOS (Apple Silicon) firmado con Developer ID.
+- Instalador de macOS firmado con Developer ID, solo para Apple Silicon (aarch64); no hay versión para Intel.

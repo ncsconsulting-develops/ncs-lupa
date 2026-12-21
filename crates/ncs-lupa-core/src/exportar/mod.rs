@@ -21,6 +21,9 @@ pub(crate) const AVISO_ALCANCE: &str = "Este informe es una ayuda de revisión: 
 pub(crate) const AVISO_SENSIBLES: &str = "Los datos sensibles se detectan por palabras clave. Una coincidencia es un indicio que usted debe revisar, no una conclusión sobre una persona.";
 pub(crate) const AVISO_NIVEL: &str = "El nivel de riesgo es un criterio de NCS Lupa para ordenar la revisión. No es una clasificación legal.";
 
+/// Aviso de nombres sin enmascarar; el mismo texto está en `es.json` (exportar.aviso).
+pub(crate) const AVISO_NOMBRES: &str = "Los nombres de archivos, carpetas y hojas aparecen sin enmascarar en el informe. Revíselos antes de compartirlo.";
+
 pub(crate) fn nivel_texto(n: Nivel) -> &'static str {
     match n {
         Nivel::Alto => "Alto",

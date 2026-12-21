@@ -2,8 +2,8 @@
 // Copyright (C) 2026 NCS Developer
 //! TXT y CSV.
 
-use super::{Lectura, agrupar, fila_a_texto, ilegible};
-use crate::modelo::{Fragmento, Ubicacion};
+use super::{Lectura, agrupar, fila_a_texto, ilegible, trocear_fila};
+use crate::modelo::Ubicacion;
 use std::path::Path;
 
 /// UTF-8 válido (sin BOM), UTF-16 con BOM o, si no, Windows-1252.
@@ -58,6 +58,11 @@ fn detectar_separador(t: &str) -> char {
     }
 }
 
+/// Largo máximo (en bytes) de un campo: pasado el tope se parte en otro campo.
+const MAX_CAMPO: usize = 20_000;
+/// Largo máximo (en bytes) de un registro: pasado el tope empieza otro registro.
+const MAX_REGISTRO: usize = 200_000;
+
 /// Registros CSV (RFC 4180): comillas dobles, `""` escapado, separadores y saltos dentro de comillas.
 struct Registros<'a> {
     it: std::iter::Peekable<std::str::Chars<'a>>,
@@ -71,7 +76,21 @@ impl Iterator for Registros<'_> {
         let mut campos = Vec::new();
         let mut campo = String::new();
         let mut entre_comillas = false;
+        let mut total = 0usize;
         while let Some(c) = self.it.next() {
+            // Topes de tamaño: una comilla suelta no puede convertir el archivo en un solo registro.
+            total += c.len_utf8();
+            if total > MAX_REGISTRO {
+                campo.push(c);
+                break;
+            }
+            if campo.len() >= MAX_CAMPO {
+                if entre_comillas {
+                    // Comilla sin cerrar: se la trata como suelta y se sigue leyendo con normalidad.
+                    entre_comillas = false;
+                }
+                campos.push(std::mem::take(&mut campo));
+            }
             if entre_comillas {
                 if c == '"' {
                     if self.it.peek() == Some(&'"') {
@@ -122,7 +141,7 @@ pub fn leer_csv(ruta: &Path) -> Lectura {
             None => encabezados = Some(celdas),
             Some(h) => {
                 if let Some(texto) = fila_a_texto(h, &celdas) {
-                    fragmentos.push(Fragmento { ubicacion: Ubicacion::Fila { hoja: String::new(), fila }, texto });
+                    trocear_fila(&Ubicacion::Fila { hoja: String::new(), fila }, texto, &mut fragmentos);
                 }
             }
         }

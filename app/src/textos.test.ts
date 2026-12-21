@@ -24,6 +24,12 @@ describe("garantías", () => {
     expect(JSON.stringify(es.garantias.capas).toLowerCase()).not.toContain("bloquea");
     expect(es.garantias.capas.sistema).not.toContain("El sistema bloquea la red");
   });
+  it("la promesa de privacidad se limita a lo probado: sin código de red; el resto, como comprobación o por confirmar", () => {
+    expect(es.inicio.local).toBe("Todo se analiza en este equipo. NCS Lupa no tiene código para conectarse a internet.");
+    expect(es.garantias.capas.sin_codigo).toContain("no incluye código ni bibliotecas propias para conectarse a internet");
+    for (const k of ["sandbox", "avion", "cortafuegos"] as const) expect(es.garantias.capas[k]).toMatch(/confirmar|comprobar/);
+    expect(es.garantias.paso_avion).toContain("por confirmar");
+  });
   it("la capa del sistema sigue sin mostrarse mientras no esté verificada", () => {
     expect(capasGarantias()).not.toContain("sistema");
   });

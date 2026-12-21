@@ -44,12 +44,12 @@ buscar() {
 
 TAURI_DIR="app/src-tauri"
 CONF="$TAURI_DIR/tauri.conf.json"
-CAPS="$TAURI_DIR/capabilities/default.json"
+CAPDIR="$TAURI_DIR/capabilities"
 
 # 1. cargo-deny: bans (crates y plugins de red) y licencias.
 echo "[1/8] cargo deny (bans y licencias)"
 if ! command -v cargo-deny >/dev/null 2>&1; then
-  fallo "cargo-deny no está instalado. Instalalo con: cargo install cargo-deny --locked"
+  fallo "cargo-deny no está instalado. Instálelo con: cargo install cargo-deny --locked"
 else
   if ! SALIDA="$(cargo deny check bans licenses 2>&1)"; then
     fallo "cargo deny check bans licenses falló:"
@@ -119,19 +119,36 @@ PY
   fallo "$CONF: $SALIDA"
 fi
 
-# 4. capabilities: exactamente los 4 permisos de la tarea 1.
-echo "[4/8] capabilities/default.json"
-if ! SALIDA="$(python3 -I - "$CAPS" <<'PY'
-import json, sys
+# 4. capabilities: la unión de TODOS los archivos de capabilities/ debe ser exactamente los 4 permisos de la tarea 1,
+# y tauri.conf.json no puede declarar capacidades en línea.
+echo "[4/8] capabilities/*.json (unión) y sin capacidades en línea"
+if ! SALIDA="$(python3 -I - "$CAPDIR" "$CONF" <<'PY'
+import glob, json, os, sys
 esperados = sorted(["core:default", "dialog:allow-open", "dialog:allow-save", "opener:allow-reveal-item-in-dir"])
-cap = json.load(open(sys.argv[1], encoding="utf-8"))
-reales = sorted(p if isinstance(p, str) else json.dumps(p, sort_keys=True) for p in cap.get("permissions", []))
-if reales != esperados:
-    print("permisos distintos de los 4 esperados. Esperados: %s. Encontrados: %s" % (esperados, reales))
+carpeta, conf = sys.argv[1], sys.argv[2]
+errores = []
+archivos = sorted(glob.glob(os.path.join(carpeta, "*.json")))
+otros = [f for f in sorted(os.listdir(carpeta)) if not f.endswith(".json")]
+if otros:
+    errores.append("archivos que no son .json en capabilities/ (Tauri también lee .toml): %s" % otros)
+if not archivos:
+    errores.append("no hay ningún capabilities/*.json")
+reales = set()
+for f in archivos:
+    cap = json.load(open(f, encoding="utf-8"))
+    for p in cap.get("permissions", []):
+        reales.add(p if isinstance(p, str) else json.dumps(p, sort_keys=True))
+if sorted(reales) != esperados:
+    errores.append("la unión de permisos (%d archivo(s)) difiere de los 4 esperados. Esperados: %s. Encontrados: %s" % (len(archivos), esperados, sorted(reales)))
+seg = json.load(open(conf, encoding="utf-8")).get("app", {}).get("security", {})
+if "capabilities" in seg:
+    errores.append("tauri.conf.json declara app.security.capabilities en línea")
+if errores:
+    print("; ".join(errores))
     sys.exit(1)
 PY
 )"; then
-  fallo "$CAPS: $SALIDA"
+  fallo "$CAPDIR: $SALIDA"
 fi
 
 # 5. package.json: dependencias de ejecución dentro de la lista permitida.

@@ -84,7 +84,7 @@ pub fn csv_inventario(inf: &Informe) -> String {
             mostrar(&a.ruta),
             carpeta(&a.ruta, &mostrar),
             tipo_archivo(&a.ruta),
-            nombres.join(", "),
+            nombres.join(" / "),
             si_no(sensibles),
             si_no(nna),
             nivel_texto(a.nivel).into(),

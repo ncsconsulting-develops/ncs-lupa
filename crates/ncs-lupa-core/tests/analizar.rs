@@ -147,6 +147,20 @@ fn top_riesgo_ordena() {
 }
 
 #[test]
+fn mismo_rut_en_tres_formatos_y_muchas_repeticiones_es_un_solo_distinto() {
+    let d = tempfile::tempdir().unwrap();
+    let mut t = String::from("RUT 12.345.678-5 y RUT 12345678-5\n");
+    for _ in 0..300 {
+        t.push_str("Cliente RUT 12.345.678-5\n");
+    }
+    std::fs::write(d.path().join("a.txt"), t).unwrap();
+    let inf = analizar(&[d.path().to_path_buf()], &sin_progreso, &AtomicBool::new(false));
+    let rut = inf.archivos[0].categorias.iter().find(|c| c.categoria == Categoria::Rut).unwrap();
+    assert_eq!(rut.distintos, 1, "{rut:?}");
+    assert!(rut.cantidad >= 301, "{rut:?}");
+}
+
+#[test]
 #[ignore = "pesada: cargo test -p ncs-lupa-core --release -- --ignored"]
 fn analisis_planilla_grande() {
     let mut libro = rust_xlsxwriter::Workbook::new();

@@ -145,3 +145,19 @@ pub(crate) fn agrupar(items: Vec<(u32, String)>, ubic: fn(u32) -> Ubicacion) -> 
     vaciar(&mut out, &mut buf, &mut largo, idx);
     out
 }
+
+/// Parte el texto de una fila en trozos de hasta `MAX_FRAGMENTO` caracteres. Cada trozo conserva
+/// la ubicación de la fila: no se mezclan filas distintas en un mismo fragmento.
+pub(crate) fn trocear_fila(ubicacion: &Ubicacion, texto: String, out: &mut Vec<Fragmento>) {
+    if texto.chars().take(MAX_FRAGMENTO + 1).count() <= MAX_FRAGMENTO {
+        out.push(Fragmento { ubicacion: ubicacion.clone(), texto });
+        return;
+    }
+    let mut resto = texto.as_str();
+    while !resto.is_empty() {
+        let corte = resto.char_indices().nth(MAX_FRAGMENTO).map_or(resto.len(), |(i, _)| i);
+        let (trozo, sigue) = resto.split_at(corte);
+        out.push(Fragmento { ubicacion: ubicacion.clone(), texto: trozo.to_string() });
+        resto = sigue;
+    }
+}

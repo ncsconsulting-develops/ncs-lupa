@@ -4,6 +4,8 @@ Programa de escritorio libre y gratuito para macOS que revisa documentos y seña
 categorías de la Ley 21.719 de Chile (RUT, contacto, direcciones, datos financieros, datos sensibles, entre otros).
 Hecho por **NCS Developer**. Licencia AGPL-3.0-or-later.
 
+La versión compilada es solo para Macs con Apple Silicon (aarch64); no hay versión para Intel.
+
 NCS Lupa es una ayuda de revisión: marca coincidencias y las ordena por nivel de riesgo. No reemplaza la revisión de
 una persona ni constituye asesoría legal.
 
@@ -92,6 +94,10 @@ cargo test -p ncs-lupa-core --test corpus_humo -- --ignored   # escribe tests/co
 Procedimiento manual (requiere a una persona): instalar el `.dmg` en `/Applications`, apagar el Wi-Fi, abrir NCS Lupa,
 analizar la carpeta `tests/corpus-humo/` (por el diálogo y arrastrándola) y exportar el informe. Después, repetir
 `scripts/probar-sin-red.sh` contra la app firmada y anotar el resultado en `docs/privacidad-verificada.md`.
+
+Además, con LuLu instalado: analizar y exportar; cero intentos de conexión de NCS Lupa ni de WebKit Networking.
+
+**La prueba de humo es una puerta obligatoria: ningún `.dmg` se distribuye antes de completarla y registrar el resultado.**
 
 ## Licencia
 

@@ -85,8 +85,30 @@ fn buscar_forma(norm: &str, base: &str, terminaciones: &[&str]) -> Vec<usize> {
         .collect()
 }
 
-fn idx_char(inicios: &[usize], byte: usize) -> usize {
-    inicios.partition_point(|&s| s < byte)
+/// Convierte posiciones en bytes a posiciones en caracteres sin reservar un vector por carácter:
+/// recuerda la última posición consultada y cuenta solo el tramo que falta.
+struct Cursor<'a> {
+    texto: &'a str,
+    byte: usize,
+    car: usize,
+}
+
+impl<'a> Cursor<'a> {
+    fn nuevo(texto: &'a str) -> Self {
+        Cursor { texto, byte: 0, car: 0 }
+    }
+
+    /// `byte` debe caer en un límite de carácter (así son las posiciones que entregan `regex` y `match_indices`).
+    fn car(&mut self, byte: usize) -> usize {
+        let byte = byte.min(self.texto.len());
+        if byte >= self.byte {
+            self.car += self.texto[self.byte..byte].chars().count();
+        } else {
+            self.car -= self.texto[byte..self.byte].chars().count();
+        }
+        self.byte = byte;
+        self.car
+    }
 }
 
 /// Categoría en minúscula y sin tildes, como en `reglas.toml`.
@@ -110,9 +132,10 @@ pub fn detectar(fr: &Fragmento, reglas: &Reglas, ident: &[usize], salida: &mut V
     if ident.is_empty() {
         return;
     }
-    let inicios: Vec<usize> = fr.texto.char_indices().map(|(i, _)| i).collect();
-    let mut cerca: Vec<usize> = ident.iter().map(|&b| idx_char(&inicios, b)).collect();
-    cerca.sort_unstable();
+    let mut cur = Cursor::nuevo(&fr.texto);
+    let mut ident_ord = ident.to_vec();
+    ident_ord.sort_unstable();
+    let cerca: Vec<usize> = ident_ord.iter().map(|&b| cur.car(b)).collect();
     let hay_persona = |c: usize| {
         let desde = cerca.partition_point(|&p| p + VENTANA < c);
         cerca.get(desde).is_some_and(|&p| p <= c + VENTANA)
@@ -120,7 +143,7 @@ pub fn detectar(fr: &Fragmento, reglas: &Reglas, ident: &[usize], salida: &mut V
 
     // `normalizar` conserva el número de caracteres, así que los índices de carácter coinciden.
     let norm = normalizar(&fr.texto);
-    let inicios_norm: Vec<usize> = norm.char_indices().map(|(i, _)| i).collect();
+    let mut cur_norm = Cursor::nuevo(&norm);
     let mut emitir = |categoria: Categoria, termino: &str, c: usize| {
         if !hay_persona(c) {
             return;
@@ -138,23 +161,23 @@ pub fn detectar(fr: &Fragmento, reglas: &Reglas, ident: &[usize], salida: &mut V
     for (cat, terminos) in &reglas.vocabulario {
         for t in terminos {
             for b in buscar(&norm, t) {
-                emitir(*cat, separar(t).0, idx_char(&inicios_norm, b));
+                emitir(*cat, separar(t).0, cur_norm.car(b));
             }
         }
     }
     for t in &reglas.contexto_nna {
         for b in buscar(&norm, t) {
-            emitir(Categoria::Nna, separar(t).0, idx_char(&inicios_norm, b));
+            emitir(Categoria::Nna, separar(t).0, cur_norm.car(b));
         }
     }
     let mut cubiertos: Vec<(usize, usize)> = Vec::new();
     for m in nivel_escolar().find_iter(&norm) {
-        let (a, b) = (idx_char(&inicios_norm, m.start()), idx_char(&inicios_norm, m.end()));
+        let (a, b) = (cur_norm.car(m.start()), cur_norm.car(m.end()));
         cubiertos.push((a, b));
         emitir(Categoria::Nna, "nivel escolar", a);
     }
     for m in kinder_con_seccion().find_iter(&fr.texto) {
-        let a = idx_char(&inicios, m.start());
+        let a = cur.car(m.start());
         if !cubiertos.iter().any(|&(x, y)| x <= a && a < y) {
             emitir(Categoria::Nna, "nivel escolar", a);
         }
@@ -162,7 +185,7 @@ pub fn detectar(fr: &Fragmento, reglas: &Reglas, ident: &[usize], salida: &mut V
     for c in edad().captures_iter(&fr.texto) {
         let menor = c.get(1).and_then(|n| n.as_str().parse::<u32>().ok()).is_some_and(|n| n < 18);
         if let (true, Some(todo)) = (menor, c.get(0)) {
-            emitir(Categoria::Nna, "edad", idx_char(&inicios, todo.start()));
+            emitir(Categoria::Nna, "edad", cur.car(todo.start()));
         }
     }
 }

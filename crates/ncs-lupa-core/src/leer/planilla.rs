@@ -2,8 +2,8 @@
 // Copyright (C) 2026 NCS Developer
 //! XLSX, XLSM, XLS y ODS con `calamine`.
 
-use super::{Lectura, fila_a_texto, ilegible};
-use crate::modelo::{Fragmento, Motivo, Ubicacion};
+use super::{Lectura, fila_a_texto, ilegible, trocear_fila};
+use crate::modelo::{Motivo, Ubicacion};
 use calamine::{Data, Ods, Reader, Xls, Xlsx, open_workbook};
 use std::fmt::Display;
 use std::fs::File;
@@ -53,7 +53,7 @@ where
                 Some(h) => {
                     if let Some(texto) = fila_a_texto(h, &celdas) {
                         let fila = fila0 + i as u32 + 1;
-                        fragmentos.push(Fragmento { ubicacion: Ubicacion::Fila { hoja: hoja.clone(), fila }, texto });
+                        trocear_fila(&Ubicacion::Fila { hoja: hoja.clone(), fila }, texto, &mut fragmentos);
                     }
                 }
             }

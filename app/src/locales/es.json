@@ -15,7 +15,7 @@
     "archivos": "Elegir archivos",
     "formatos": "Formatos: PDF, Word, Excel, CSV y texto.",
     "tipos_archivos": "Documentos",
-    "local": "Todo se analiza en este equipo. NCS Lupa no se conecta a internet.",
+    "local": "Todo se analiza en este equipo. NCS Lupa no tiene código para conectarse a internet.",
     "como_se": "¿Cómo sé que no envía nada?",
     "error": "No se pudo completar el análisis: {detalle}"
   },
@@ -78,7 +78,7 @@
   },
   "exportar": {
     "titulo": "Guardar informe",
-    "aviso": "Los nombres de archivos y carpetas aparecen sin enmascarar en el informe. Revíselos antes de compartirlo.",
+    "aviso": "Los nombres de archivos, carpetas y hojas aparecen sin enmascarar en el informe. Revíselos antes de compartirlo.",
     "pdf": "Informe en PDF",
     "html": "Informe en HTML",
     "csv": "Hallazgos en CSV",
@@ -138,12 +138,12 @@
     "titulo": "Cómo sé que no envía nada",
     "intro": "Estas son las garantías que se pueden comprobar hoy. Ninguna depende de que usted confíe en nosotros.",
     "capas": {
-      "sin_codigo": "No hay código de red. La aplicación no incluye ninguna biblioteca de conexión a internet, y esto se puede auditar en el código fuente.",
+      "sin_codigo": "No hay código de red. La aplicación no incluye código ni bibliotecas propias para conectarse a internet, y esto se puede auditar en el código fuente.",
       "csp": "La interfaz no puede contactar orígenes externos: su política de seguridad no admite ninguna dirección de internet.",
-      "sandbox": "El sandbox de macOS limita el acceso a archivos a lo que usted elige con el diálogo o arrastrando.",
+      "sandbox": "A confirmar: se espera que macOS limite el acceso de la aplicación a los archivos que usted elige con el diálogo o arrastrando. Puede revisar los permisos firmados con el comando de más abajo.",
       "abierto": "Es software libre (AGPL-3.0-or-later): cualquiera puede revisar el código.",
-      "avion": "Funciona sin conexión. Puede probarlo en modo avión.",
-      "cortafuegos": "Un tercero puede verificarlo: un cortafuegos de aplicaciones, como LuLu, muestra que NCS Lupa no intenta conectarse.",
+      "avion": "A confirmar: debería funcionar sin conexión. Usted puede comprobarlo en modo avión.",
+      "cortafuegos": "Usted puede comprobarlo con un cortafuegos de aplicaciones, como LuLu: instálelo, analice y exporte, y revise si NCS Lupa intenta conectarse. Esta comprobación está por confirmar.",
       "sistema": "macOS permite revisar las conexiones de cada aplicación en Monitor de actividad > Red."
     },
     "verificar": "Compruébelo usted mismo",
@@ -151,12 +151,12 @@
     "comando_firma": "codesign -d --entitlements - \"/Applications/NCS Lupa.app\"",
     "paso_codigo": "Código fuente (cópielo en su navegador):",
     "url_codigo": "https://github.com/ncsconsulting-develops/ncs-lupa",
-    "paso_avion": "Prueba del modo avión: desactive el wifi y el cable de red, abra NCS Lupa y analice una carpeta. El resultado es el mismo.",
+    "paso_avion": "Prueba del modo avión (por confirmar): desactive el wifi y el cable de red, abra NCS Lupa y analice una carpeta. Debería obtener el mismo resultado.",
     "copiar": "Copiar",
     "copiado": "Copiado",
     "copiado_lector": "Copiado al portapapeles",
     "fallo_copia": "No se pudo copiar. Selecciónelo y cópielo con ⌘C.",
-    "analisis_terminado": "El análisis terminó. Vuelva para ver los resultados.",
+    "analisis_terminado": "El análisis terminó. Vuelva para continuar.",
     "copiar_firma": "Copiar el comando de verificación",
     "copiar_codigo": "Copiar la dirección del código fuente"
   }

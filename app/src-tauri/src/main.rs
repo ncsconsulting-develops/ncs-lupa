@@ -7,6 +7,8 @@ mod comandos;
 mod prueba_red;
 
 fn main() {
+    // El mensaje de un pánico puede arrastrar texto de un documento: no se imprime nada de él.
+    std::panic::set_hook(Box::new(|_| {}));
     let constructor = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())

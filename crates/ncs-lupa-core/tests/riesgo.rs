@@ -20,9 +20,9 @@ fn vacio_sin_hallazgos() {
 
 #[test]
 fn sensible_alto_con_nombres_en_orden() {
-    assert_eq!(evaluar(&[cat(Categoria::Salud, 1)]), (Nivel::Alto, "Contiene datos sensibles (salud)".into()));
+    assert_eq!(evaluar(&[cat(Categoria::Salud, 1)]), (Nivel::Alto, "Posibles datos sensibles (salud)".into()));
     let r = evaluar(&[cat(Categoria::Socioeconomico, 1), cat(Categoria::Biometrico, 1), cat(Categoria::Salud, 1)]);
-    assert_eq!(r.1, "Contiene datos sensibles (salud, biométricos o perfil biológico, situación socioeconómica). Datos de situación socioeconómica u obligaciones económicas: la ley los trata con reglas propias.");
+    assert_eq!(r.1, "Posibles datos sensibles (salud, biométricos o perfil biológico, situación socioeconómica). Datos de situación socioeconómica u obligaciones económicas: la ley los trata con reglas propias.");
     let todas = [
         Categoria::Salud, Categoria::Biometrico, Categoria::OrigenEtnico, Categoria::VidaSexual,
         Categoria::Sindical, Categoria::Politica, Categoria::Religion, Categoria::Socioeconomico,
@@ -30,7 +30,7 @@ fn sensible_alto_con_nombres_en_orden() {
     .map(|c| cat(c, 1));
     assert_eq!(
         evaluar(&todas).1,
-        "Contiene datos sensibles (salud, biométricos o perfil biológico, origen étnico o racial, vida sexual, orientación sexual o identidad de género, afiliación sindical o gremial, afiliación política o convicciones ideológicas, creencias religiosas, situación socioeconómica). Datos de situación socioeconómica u obligaciones económicas: la ley los trata con reglas propias."
+        "Posibles datos sensibles (salud, biométricos o perfil biológico, origen étnico o racial, vida sexual, orientación sexual o identidad de género, afiliación sindical o gremial, afiliación política o convicciones ideológicas, creencias religiosas, situación socioeconómica). Datos de situación socioeconómica u obligaciones económicas: la ley los trata con reglas propias."
     );
 }
 

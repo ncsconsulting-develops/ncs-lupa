@@ -124,8 +124,9 @@ fn exportar_con(informe: &Mutex<Option<Informe>>, formato: &str, destino: &str) 
     if destino.trim().is_empty() {
         return Err("Elija dónde guardar el informe.".to_string());
     }
-    let guardia = informe.lock().unwrap_or_else(|e| e.into_inner());
-    let inf = guardia.as_ref().ok_or_else(|| "Primero analice una carpeta.".to_string())?;
+    // Se copia el informe y se suelta el candado antes de generar: un PDF lento no bloquea otras órdenes.
+    let copia = informe.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let inf = copia.as_ref().ok_or_else(|| "Primero analice una carpeta.".to_string())?;
     let texto = |s: String| std::fs::write(destino, s).map_err(|e| mensaje_io(e.kind()).to_string());
     match formato {
         "pdf" => exportar::pdf(inf, Path::new(destino)).map_err(|_| "No se pudo generar el PDF. Revise la ubicación elegida e intente de nuevo.".to_string()),
@@ -136,7 +137,8 @@ fn exportar_con(informe: &Mutex<Option<Informe>>, formato: &str, destino: &str) 
     }
 }
 
-#[tauri::command]
+/// Asíncrono: Tauri lo ejecuta fuera del hilo principal, así la ventana no se congela al exportar.
+#[tauri::command(async)]
 pub fn exportar(estado: State<'_, Estado>, formato: String, destino: String) -> Result<(), String> {
     exportar_con(&estado.informe, &formato, &destino)
 }

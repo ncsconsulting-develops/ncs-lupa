@@ -8,6 +8,7 @@ use crate::modelo::{Informe, Motivo, Nivel, ResultadoArchivo};
 use crate::reglas::Reglas;
 use crate::riesgo::{Agregador, evaluar};
 use rayon::prelude::*;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -96,8 +97,19 @@ enum Salida {
     No(Motivo),
 }
 
-/// `None` si se canceló en medio del archivo.
+/// Todo el trabajo de un archivo va aislado: un pánico en cualquier etapa lo deja como «no analizado»
+/// con una razón fija y no afecta a los demás. `None` si se canceló en medio del archivo.
 fn analizar_archivo(ruta: &Path, reglas: &Reglas, cancelar: &AtomicBool) -> Option<Salida> {
+    catch_unwind(AssertUnwindSafe(|| trabajar(ruta, reglas, cancelar)))
+        .unwrap_or_else(|_| Some(Salida::No(Motivo::Ilegible("fallo interno".into()))))
+}
+
+fn trabajar(ruta: &Path, reglas: &Reglas, cancelar: &AtomicBool) -> Option<Salida> {
+    // Solo en pruebas: provoca un pánico en un archivo para comprobar el aislamiento. No existe en la versión que se distribuye.
+    #[cfg(test)]
+    if ruta.file_name().is_some_and(|n| n.to_string_lossy().contains("__panico__")) {
+        panic!("pánico provocado por la prueba");
+    }
     match leer(ruta) {
         Lectura::NoAnalizado(m) => Some(Salida::No(m)),
         Lectura::NoSoportado => Some(Salida::No(Motivo::Ilegible("formato no soportado".into()))),
@@ -190,4 +202,22 @@ fn fecha_local() -> String {
         tm.tm_hour,
         tm.tm_min
     )
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn un_panico_en_un_archivo_no_pierde_los_demas() {
+        let d = tempfile::tempdir().unwrap();
+        for n in ["a.txt", "b.txt", "__panico__.txt", "c.txt"] {
+            std::fs::write(d.path().join(n), "Cliente correo ana.soto@empresa.cl\n").unwrap();
+        }
+        let inf = analizar(&[d.path().to_path_buf()], &|_| {}, &AtomicBool::new(false));
+        assert_eq!(inf.archivos.len(), 3, "{inf:?}");
+        assert_eq!(inf.no_analizados.len(), 1);
+        assert_eq!(inf.no_analizados[0].1, Motivo::Ilegible("fallo interno".into()));
+        assert!(inf.archivos.iter().all(|a| a.nivel != Nivel::SinHallazgos));
+    }
 }

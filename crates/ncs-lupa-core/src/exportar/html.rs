@@ -44,9 +44,10 @@ pub fn html(inf: &Informe) -> String {
         h,
         "<!DOCTYPE html>\n<html lang=\"es\"><head><meta charset=\"utf-8\"><title>Informe NCS Lupa</title>\
 <style>{CSS}</style></head><body>\n<h1>Informe NCS Lupa</h1>\n\
-<p>Fecha: {} · Versión: {}</p>\n",
+<p>Fecha: {} · Versión: {}</p>\n<p class=\"aviso\">{}</p>\n",
         esc(&inf.fecha),
-        esc(&inf.version)
+        esc(&inf.version),
+        esc(AVISO_NOMBRES)
     );
 
     // Resumen

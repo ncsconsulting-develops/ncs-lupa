@@ -206,3 +206,54 @@ fn zip_expandido_de_mas() {
         }
     }
 }
+
+const TOPE_FRAGMENTO: usize = 2000;
+
+fn todos_acotados(f: &[Fragmento]) {
+    for x in f {
+        assert!(x.texto.chars().count() <= TOPE_FRAGMENTO, "fragmento de {} caracteres", x.texto.chars().count());
+    }
+}
+
+#[test]
+fn csv_con_comilla_sin_cerrar_queda_acotado() {
+    // Una comilla suelta no debe convertir varios MB en un solo fragmento.
+    let mut t = String::from("Nombre;Correo\n\"Ana;ana.soto@empresa.cl\n");
+    for i in 0..60_000 {
+        t.push_str(&format!("Persona {i};persona{i}@empresa.cl\n"));
+    }
+    assert!(t.len() > 2_000_000);
+    let (_d, r) = tmp("a.csv", t.as_bytes());
+    let (f, _) = frags(leer(&r));
+    assert!(f.len() > 1000, "{}", f.len());
+    todos_acotados(&f);
+    // Lo posterior a la comilla se recupera: los últimos registros siguen presentes.
+    assert!(todo(&f).contains("persona59999@empresa.cl"));
+}
+
+#[test]
+fn csv_de_una_sola_linea_gigante_queda_acotado() {
+    let t = format!("Nombre;Correo\n{}\n", "x".repeat(3_000_000));
+    let (_d, r) = tmp("a.csv", t.as_bytes());
+    let (f, _) = frags(leer(&r));
+    todos_acotados(&f);
+    assert!(f.len() >= 1500);
+}
+
+#[test]
+fn csv_y_planilla_conservan_la_fila_al_trocear() {
+    let larga = "y".repeat(5000);
+    let t = format!("Nombre;Nota\nAna;{larga}\nLuis;corta\n");
+    let (_d, r) = tmp("a.csv", t.as_bytes());
+    let (f, _) = frags(leer(&r));
+    todos_acotados(&f);
+    let fila2: Vec<_> = f.iter().filter(|x| x.ubicacion == Ubicacion::Fila { hoja: String::new(), fila: 2 }).collect();
+    assert!(fila2.len() >= 3, "{}", fila2.len());
+    assert!(f.iter().any(|x| x.ubicacion == Ubicacion::Fila { hoja: String::new(), fila: 3 } && x.texto.contains("corta")));
+
+    let (_d, r) = tmp("a.xlsx", &xlsx(&[&["Nombre", "Nota"], &["Ana", &larga]]));
+    let (f, _) = frags(leer(&r));
+    todos_acotados(&f);
+    assert!(f.len() >= 3);
+    assert!(f.iter().all(|x| matches!(&x.ubicacion, Ubicacion::Fila { fila: 2, .. })));
+}

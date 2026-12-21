@@ -17,7 +17,10 @@ fn corpus() -> (tempfile::TempDir, Informe) {
     std::fs::create_dir(p.join("sub")).unwrap();
     std::fs::write(
         p.join("a.docx"),
-        docx(&["Cliente RUT 12.345.678-5 correo ana.soto@empresa.cl tarjeta 4111111111111111"]),
+        docx(&[
+            "Cliente RUT 12.345.678-5 correo ana.soto@empresa.cl tarjeta 4111111111111111",
+            "Teléfono +56 9 8765 4321, cuenta corriente 12345601234, fecha de nacimiento 15/03/1980",
+        ]),
     )
     .unwrap();
     std::fs::write(
@@ -110,6 +113,7 @@ fn csv_inventario_formato() {
     let fila = c.split("\r\n").find(|l| l.contains("a.docx")).unwrap();
     assert!(fila.contains(";DOCX;"), "{fila}");
     assert!(fila.contains("RUT") && fila.contains("correo electrónico"), "{fila}");
+    assert!(fila.contains(" / "), "las categorías se separan con « / »: {fila}");
     assert!(fila.contains(";no;no;"), "{fila}");
     let sub = c.split("\r\n").find(|l| l.contains("b&<c>.xlsx")).unwrap();
     assert!(sub.contains(";sub;XLSX;"), "{sub}");
@@ -122,10 +126,27 @@ fn nunca_valores_completos() {
     let h = html(&inf);
     let salidas = [csv_hallazgos(&inf), csv_inventario(&inf), h, texto_pdf(&pdf_bytes(&inf))];
     for s in &salidas {
-        for v in ["12.345.678-5", "12345678-5", "123456785", "9.876.543-3", "9876543-3", "98765433", "ana.soto@empresa.cl", "4111111111111111", "4111 1111 1111 1111"] {
+        for v in ["12.345.678-5", "12345678-5", "123456785", "9.876.543-3", "9876543-3", "98765433", "ana.soto@empresa.cl", "4111111111111111", "4111 1111 1111 1111", "+56 9 8765 4321", "+56987654321", "987654321", "9 8765 4321", "98765 4321", "12345601234", "15/03/1980", "15031980"] {
             assert!(!s.contains(v), "{v} en salida");
         }
     }
+}
+
+#[test]
+fn nunca_valores_completos_pero_si_hay_hallazgos_de_telefono_cuenta_y_nacimiento() {
+    let (_d, inf) = corpus();
+    let a = inf.archivos.iter().find(|a| a.ruta.ends_with("a.docx")).unwrap();
+    for c in [Categoria::Telefono, Categoria::CuentaBancaria, Categoria::FechaNacimiento] {
+        assert!(a.categorias.iter().any(|r| r.categoria == c), "falta {c:?}: {a:?}");
+    }
+}
+
+#[test]
+fn aviso_de_nombres_en_html_y_pdf() {
+    let (_d, inf) = corpus();
+    let aviso = "Los nombres de archivos, carpetas y hojas aparecen sin enmascarar en el informe. Revíselos antes de compartirlo.";
+    assert!(html(&inf).contains(aviso));
+    assert!(norm(&texto_pdf(&pdf_bytes(&inf))).contains(aviso));
 }
 
 #[test]

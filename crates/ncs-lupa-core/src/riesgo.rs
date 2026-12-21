@@ -32,7 +32,7 @@ pub fn evaluar(cats: &[ResumenCategoria]) -> (Nivel, String) {
 
     let sensibles: Vec<&str> = SENSIBLES.iter().filter(|c| hay(**c)).map(|c| c.nombre()).collect();
     if !sensibles.is_empty() {
-        let mut motivo = format!("Contiene datos sensibles ({})", sensibles.join(", "));
+        let mut motivo = format!("Posibles datos sensibles ({})", sensibles.join(", "));
         if hay(Categoria::Socioeconomico) {
             motivo.push_str(". ");
             motivo.push_str(MATIZ_SOCIOECONOMICO);

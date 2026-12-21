@@ -12,6 +12,15 @@ set -euo pipefail
 raiz="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$raiz"
 source scripts/entorno.sh
+
+# Un instalador solo se arma desde un árbol limpio: así el commit registrado en SHA256SUMS describe lo compilado.
+if ! git diff --quiet || ! git diff --cached --quiet || [[ -n "$(git ls-files --others --exclude-standard)" ]]; then
+  echo "El árbol de trabajo tiene cambios sin confirmar o archivos sin seguimiento: confirme o descarte antes de empaquetar." >&2
+  git status --short >&2
+  exit 1
+fi
+commit="$(git rev-parse HEAD)"
+
 export RUSTFLAGS="--remap-path-prefix=$HOME=~"
 perfil="ncs-pdf-notarizacion"
 notarizar="${NOTARIZAR:-}"
@@ -26,6 +35,9 @@ cargo deny check licenses
 echo "→ Pruebas"
 cargo test --workspace --quiet
 (cd app && npx vitest run)
+echo "→ Pruebas pesadas (release): planilla grande y estrés de mupdf"
+cargo test -p ncs-lupa-core --release --test analizar -- --ignored
+cargo test -p ncs-lupa-core --release --test estres_mupdf -- --ignored
 
 echo "→ Guardia de privacidad (fuentes)"
 bash scripts/verificar-privacidad.sh
@@ -95,7 +107,7 @@ else
 fi
 
 echo "→ SHA256SUMS"
-(cd "$(dirname "$dmg")" && shasum -a 256 "$(basename "$dmg")" | tee SHA256SUMS)
+(cd "$(dirname "$dmg")" && { shasum -a 256 "$(basename "$dmg")"; echo "commit $commit"; } | tee SHA256SUMS)
 
 echo "$dmg"
 echo "Listo."

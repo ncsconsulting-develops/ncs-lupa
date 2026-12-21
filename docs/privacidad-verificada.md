@@ -79,3 +79,7 @@ Pendiente de una persona: instalar el `.dmg` firmado en `/Applications`, con el 
 `tests/corpus-humo/` (generado con `cargo test -p ncs-lupa-core --test corpus_humo -- --ignored`) por el diálogo y por
 arrastre, y repetir `scripts/probar-sin-red.sh` contra la app firmada con Developer ID. Registrar aquí fecha, versión,
 macOS y la salida literal.
+
+Además, con LuLu instalado: analizar y exportar; cero intentos de conexión de NCS Lupa ni de WebKit Networking.
+
+**La prueba de humo es una puerta obligatoria: ningún `.dmg` se distribuye antes de completarla y registrar el resultado.**
