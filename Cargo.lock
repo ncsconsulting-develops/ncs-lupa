@@ -1915,6 +1915,10 @@ dependencies = [
 [[package]]
 name = "ncs-lupa-core"
 version = "0.1.0"
+dependencies = [
+ "regex",
+ "serde",
+]
 
 [[package]]
 name = "ndk"

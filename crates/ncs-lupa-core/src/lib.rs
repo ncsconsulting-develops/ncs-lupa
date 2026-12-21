@@ -1,3 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 NCS Developer
-//! Motor de análisis de NCS Lupa (se completa en las tareas siguientes).
+//! Motor de análisis de NCS Lupa.
+
+pub mod detectar;
+pub mod mascara;
+pub mod modelo;
+pub mod reglas;
+
+pub use detectar::detectar;
+pub use mascara::enmascarar;
+pub use reglas::Reglas;
