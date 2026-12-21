@@ -6,7 +6,15 @@ use super::*;
 use crate::modelo::{Categoria, ResultadoArchivo};
 use crate::riesgo::SENSIBLES;
 
+/// Cita el campo y neutraliza fórmulas: si empieza con `= + - @ \t \r`, Excel lo ejecutaría; se antepone `'`.
 fn campo(s: &str) -> String {
+    let neutro;
+    let s = if s.starts_with(['=', '+', '-', '@', '\t', '\r']) {
+        neutro = format!("'{s}");
+        neutro.as_str()
+    } else {
+        s
+    };
     if s.contains([';', '"', '\n', '\r']) {
         format!("\"{}\"", s.replace('"', "\"\""))
     } else {

@@ -32,6 +32,14 @@ fn corpus() -> (tempfile::TempDir, Informe) {
     (d, inf)
 }
 
+/// Escribe el PDF en una carpeta temporal (solo pruebas) y devuelve sus bytes.
+fn pdf_bytes(inf: &Informe) -> Vec<u8> {
+    let d = tempfile::tempdir().unwrap();
+    let destino = d.path().join("informe.pdf");
+    pdf(inf, &destino).unwrap();
+    std::fs::read(&destino).unwrap()
+}
+
 fn texto_pdf(bytes: &[u8]) -> String {
     let doc = mupdf::Document::from_bytes(bytes, "application/pdf").unwrap();
     let mut t = String::new();
@@ -57,7 +65,7 @@ fn csv_hallazgos_formato() {
     assert_eq!(primera, "archivo;nivel;regla;categoria;confianza;cantidad;distintos;ejemplo_1;ejemplo_2;ejemplo_3;ejemplo_4;ejemplo_5");
     let filas: usize = inf.archivos.iter().map(|a| a.categorias.len()).sum();
     assert_eq!(c.matches("\r\n").count(), filas + 1);
-    // ruta relativa a la raíz común, con comillas por contener ';' ausente pero & y <> sin escape CSV
+    // las rutas salen relativas a la raíz común y los caracteres & < > no se escapan en CSV
     assert!(c.contains("a.docx;"), "{c}");
     assert!(!c.contains("/var/") && !c.contains("/tmp/"), "{c}");
     assert!(c.contains("hoja Nómina, fila 2 — "), "{c}");
@@ -101,7 +109,7 @@ fn csv_inventario_formato() {
     assert_eq!(c.matches("\r\n").count(), inf.archivos.iter().filter(|a| !a.categorias.is_empty()).count() + 1);
     let fila = c.split("\r\n").find(|l| l.contains("a.docx")).unwrap();
     assert!(fila.contains(";DOCX;"), "{fila}");
-    assert!(fila.contains("RUT, correo electrónico") || fila.contains("correo electrónico, RUT") || fila.contains("RUT"), "{fila}");
+    assert!(fila.contains("RUT") && fila.contains("correo electrónico"), "{fila}");
     assert!(fila.contains(";no;no;"), "{fila}");
     let sub = c.split("\r\n").find(|l| l.contains("b&<c>.xlsx")).unwrap();
     assert!(sub.contains(";sub;XLSX;"), "{sub}");
@@ -112,9 +120,9 @@ fn csv_inventario_formato() {
 fn nunca_valores_completos() {
     let (_d, inf) = corpus();
     let h = html(&inf);
-    let salidas = [csv_hallazgos(&inf), csv_inventario(&inf), h, texto_pdf(&pdf(&inf).unwrap())];
+    let salidas = [csv_hallazgos(&inf), csv_inventario(&inf), h, texto_pdf(&pdf_bytes(&inf))];
     for s in &salidas {
-        for v in ["12.345.678-5", "12345678-5", "ana.soto@empresa.cl", "4111111111111111", "4111 1111 1111 1111"] {
+        for v in ["12.345.678-5", "12345678-5", "123456785", "9.876.543-3", "9876543-3", "98765433", "ana.soto@empresa.cl", "4111111111111111", "4111 1111 1111 1111"] {
             assert!(!s.contains(v), "{v} en salida");
         }
     }
@@ -125,7 +133,7 @@ fn pie_literal() {
     let (_d, inf) = corpus();
     let h = html(&inf);
     assert!(h.contains(PIE1) && h.contains(PIE2));
-    let t = norm(&texto_pdf(&pdf(&inf).unwrap()));
+    let t = norm(&texto_pdf(&pdf_bytes(&inf)));
     assert!(t.contains(PIE1), "{t}");
     assert!(t.contains(PIE2), "{t}");
 }
@@ -169,7 +177,7 @@ fn motivos_y_paginas_sin_texto() {
 #[test]
 fn pdf_valido() {
     let (_d, inf) = corpus();
-    let b = pdf(&inf).unwrap();
+    let b = pdf_bytes(&inf);
     assert!(b.starts_with(b"%PDF"));
     let doc = mupdf::Document::from_bytes(&b, "application/pdf").unwrap();
     assert!(doc.page_count().unwrap() >= 1);
@@ -187,7 +195,7 @@ fn pdf_varias_paginas_estable() {
         inf.archivos.push(a);
     }
     for _ in 0..10 {
-        let b = pdf(&inf).unwrap();
+        let b = pdf_bytes(&inf);
         let doc = mupdf::Document::from_bytes(&b, "application/pdf").unwrap();
         assert!(doc.page_count().unwrap() >= 5);
         assert!(norm(&texto_pdf(&b)).contains(PIE2));
@@ -200,5 +208,64 @@ fn generar_muestra() {
     let Ok(dir) = std::env::var("LUPA_MUESTRA") else { return };
     let (_d, inf) = corpus();
     std::fs::write(format!("{dir}/informe-muestra.html"), html(&inf)).unwrap();
-    std::fs::write(format!("{dir}/informe-muestra.pdf"), pdf(&inf).unwrap()).unwrap();
+    pdf(&inf, std::path::Path::new(&format!("{dir}/informe-muestra.pdf"))).unwrap();
+}
+
+fn informe_con_rutas(rutas: &[&str]) -> Informe {
+    Informe {
+        version: "0".into(),
+        fecha: "2026-01-01 00:00".into(),
+        archivos: rutas
+            .iter()
+            .map(|r| ResultadoArchivo {
+                ruta: (*r).into(),
+                nivel: Nivel::Bajo,
+                regla: "r".into(),
+                categorias: vec![ResumenCategoria {
+                    categoria: Categoria::Correo,
+                    confianza: Confianza::Media,
+                    cantidad: 1,
+                    distintos: 1,
+                    ejemplos: vec![(Ubicacion::Linea(1), "j***@d.cl".into())],
+                }],
+                paginas_sin_texto: vec![],
+            })
+            .collect(),
+        no_analizados: vec![],
+        otros_archivos: 0,
+    }
+}
+
+#[test]
+fn csv_sin_inyeccion_de_formulas() {
+    let inf = informe_con_rutas(&["/x/=1+1.docx", "/x/-x/y.xlsx", "/x/@SUM(A1).txt", "/x/+z.txt"]);
+    for c in [csv_hallazgos(&inf), csv_inventario(&inf)] {
+        assert!(c.contains("\r\n'=1+1.docx;"), "{c}");
+        for peligroso in ["\n=", "\n-x", "\n@", "\n+", ";=", ";-x", ";@", ";+"] {
+            assert!(!c.contains(peligroso), "{peligroso} en {c}");
+        }
+    }
+    // la columna carpeta también se neutraliza
+    let inv = csv_inventario(&inf);
+    assert!(inv.contains(";'-x;"), "{inv}");
+    assert!(inv.contains("'@SUM(A1).txt;"), "{inv}");
+}
+
+#[test]
+fn pdf_error_no_deja_archivo() {
+    let (_d, inf) = corpus();
+    let t = tempfile::tempdir().unwrap();
+    let destino = t.path().join("no_existe").join("informe.pdf");
+    assert!(pdf(&inf, &destino).is_err());
+    assert!(!destino.exists());
+}
+
+#[test]
+fn pdf_solo_escribe_en_el_destino() {
+    let (_d, inf) = corpus();
+    let t = tempfile::tempdir().unwrap();
+    let destino = t.path().join("informe.pdf");
+    pdf(&inf, &destino).unwrap();
+    let nombres: Vec<_> = std::fs::read_dir(t.path()).unwrap().map(|e| e.unwrap().file_name()).collect();
+    assert_eq!(nombres, vec![std::ffi::OsString::from("informe.pdf")]);
 }
