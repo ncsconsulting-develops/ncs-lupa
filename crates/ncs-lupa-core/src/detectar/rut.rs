@@ -62,8 +62,11 @@ pub fn detectar(fr: &Fragmento, salida: &mut Vec<Hallazgo>) {
         .map(|m| (m, false))
         .chain(sin_guion().find_iter(&fr.texto).map(|m| (m, true)));
     for (m, requiere_contexto) in candidatos {
-        if requiere_contexto && !hay_contexto(&fr.texto, m.start()) {
-            continue;
+        if requiere_contexto {
+            // Prefijo de un RUT con guion: ya lo cubre el patrón con separador.
+            if fr.texto[m.end()..].starts_with('-') || !hay_contexto(&fr.texto, m.start()) {
+                continue;
+            }
         }
         if let Some(norm) = normalizar(m.as_str()) {
             salida.push(Hallazgo {

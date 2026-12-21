@@ -81,3 +81,12 @@ fn mascaras() {
     assert_eq!(enmascarar(Categoria::CuentaBancaria, "000123456789"), "****6789");
     assert_eq!(enmascarar(Categoria::Nombre, "Ana Soto"), "A***");
 }
+
+#[test]
+fn rut_con_guion_y_contexto_no_se_duplica() {
+    // 12000006-3 es válido; «12000006» (cuerpo+DV) también lo sería sin guion.
+    assert_eq!(dv(12_000_006), '3');
+    assert_eq!(hallar("RUT 12000006-3").len(), 1);
+    // DV inválido: el prefijo sin guion no debe evaluarse como RUT.
+    assert!(hallar("RUT 12000006-0").is_empty());
+}
