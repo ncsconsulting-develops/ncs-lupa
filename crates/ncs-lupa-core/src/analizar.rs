@@ -9,7 +9,8 @@ use crate::reglas::Reglas;
 use crate::riesgo::{Agregador, evaluar};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 #[derive(Debug, Clone)]
 pub struct Progreso {
@@ -121,7 +122,7 @@ pub fn analizar(rutas: &[PathBuf], progreso: &(dyn Fn(Progreso) + Sync), cancela
     let reglas = Reglas::cargar();
     let rec = reunir(rutas);
     let total = rec.archivos.len() as u64;
-    let hechos = AtomicU64::new(0);
+    let hechos = Mutex::new(0u64);
 
     let salidas: Vec<(PathBuf, Salida)> = rec
         .archivos
@@ -131,8 +132,12 @@ pub fn analizar(rutas: &[PathBuf], progreso: &(dyn Fn(Progreso) + Sync), cancela
                 return None;
             }
             let s = analizar_archivo(ruta, &reglas, cancelar)?;
-            let n = hechos.fetch_add(1, Ordering::SeqCst) + 1;
-            progreso(Progreso { hechos: n, total, actual: ruta.clone() });
+            // Incremento y callback bajo el mismo candado: el progreso llega siempre en orden.
+            {
+                let mut n = hechos.lock().unwrap_or_else(|e| e.into_inner());
+                *n += 1;
+                progreso(Progreso { hechos: *n, total, actual: ruta.clone() });
+            }
             Some((ruta.clone(), s))
         })
         .collect();
@@ -157,7 +162,7 @@ pub fn analizar(rutas: &[PathBuf], progreso: &(dyn Fn(Progreso) + Sync), cancela
 }
 
 /// Los más riesgosos: por nivel (mayor primero) y luego por cantidad total de hallazgos.
-/// Se omiten los archivos sin hallazgos.
+/// Los archivos `SinHallazgos` quedan excluidos.
 pub fn top_riesgo(inf: &Informe, n: usize) -> Vec<&ResultadoArchivo> {
     let total = |a: &ResultadoArchivo| a.categorias.iter().map(|c| c.cantidad).sum::<u64>();
     let mut v: Vec<&ResultadoArchivo> = inf.archivos.iter().filter(|a| a.nivel != Nivel::SinHallazgos).collect();

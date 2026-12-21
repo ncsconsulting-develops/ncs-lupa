@@ -34,9 +34,34 @@ fn analisis_carpeta() {
     let ll = llamadas.lock().unwrap();
     assert_eq!(ll.len(), 4);
     assert!(ll.iter().all(|l| l.1 == 4));
-    let mut hechos: Vec<u64> = ll.iter().map(|l| l.0).collect();
-    hechos.sort();
+    let hechos: Vec<u64> = ll.iter().map(|l| l.0).collect();
     assert_eq!(hechos, vec![1, 2, 3, 4]);
+}
+
+#[test]
+fn progreso_estrictamente_creciente() {
+    let d = tempfile::tempdir().unwrap();
+    for i in 0..40 {
+        std::fs::write(d.path().join(format!("f{i}.txt")), format!("RUT {}\n", rut_valido(12_000_000 + i))).unwrap();
+    }
+    let vistos = Mutex::new(Vec::<u64>::new());
+    let cb = |pr: Progreso| vistos.lock().unwrap().push(pr.hechos);
+    analizar(&[d.path().to_path_buf()], &cb, &AtomicBool::new(false));
+    assert_eq!(*vistos.lock().unwrap(), (1..=40).collect::<Vec<u64>>());
+}
+
+#[test]
+fn top_riesgo_excluye_sin_hallazgos() {
+    let inf = Informe {
+        version: String::new(),
+        fecha: String::new(),
+        archivos: vec![ResultadoArchivo {
+            ruta: "x".into(), nivel: Nivel::SinHallazgos, regla: String::new(), categorias: vec![], paginas_sin_texto: vec![],
+        }],
+        no_analizados: vec![],
+        otros_archivos: 0,
+    };
+    assert!(top_riesgo(&inf, 5).is_empty());
 }
 
 #[test]
