@@ -5,21 +5,29 @@ Reproducir: `scripts/probar-sin-red.sh` (o `--sin-carpetas` para omitir (c)).
 
 ## Resultado
 
-- **TCP desde Rust, con sandbox: bloqueado.** `connect_timeout` a 1.1.1.1:443 devuelve `Operation not permitted` (EPERM) de inmediato, no un tiempo agotado. El control sin sandbox conecta (`abierto`).
-- **Vista web, con las entitlements exactas del diseño (sin `network.client`): NO MEDIBLE, la vista web no arranca.** El proceso WebContent de WebKit falla al iniciar (no hay ni evento `Started` de carga de página), de modo que la app queda con la ventana vacía. No es un «bloqueado» de la red: es una app inutilizable.
-- **Vista web, exploratorio (las mismas dos claves + `com.apple.security.network.client`): abierto.** La interfaz carga, pero el `fetch` y la imagen remotos salen, y TCP también. Es decir, el permiso que hace funcionar la vista web anula el bloqueo de red.
+- **Sandbox de 2 claves (app-sandbox + user-selected.read-write), TCP desde Rust: bloqueado** (`Operation not permitted`, EPERM).
+- **Sandbox de 2 claves, vista web: no arranca.** El proceso WebContent de WebKit falla al iniciar (ni siquiera hay evento de carga de página): la ventana queda vacía. No es un «bloqueado» de la red, es una app inutilizable.
+- **Configuración de producción (las 2 claves + `com.apple.security.network.client`): la interfaz carga, y TCP y webview quedan «abierto».** WebKit exige `network.client` para funcionar, y ese permiso deja salir a la red cualquier parte de la app.
 - Control sin sandbox: `tcp` y `webview` abiertos (la sonda funciona).
 - (c) Carpeta elegida con el diálogo y carpeta arrastrada: **no probado** (necesita a una persona; el código está listo). Comando: `scripts/probar-sin-red.sh`
 
 ## Qué se puede prometer hoy
 
-- Sí: «el código de NCS Lupa no abre conexiones de red» (auditable: sin crates de red; `std::net` solo en la sonda, bajo una feature que no va en producción) y, en proceso Rust con el sandbox, el sistema lo impide (TCP EPERM).
-- No, hasta resolver la vista web: «el sistema operativo bloquea toda la red de la app, incluida la interfaz». Con `app-sandbox` + `user-selected.read-write` la interfaz no corre; con `network.client` corre pero el sistema ya no bloquea nada. Las tareas 9 y 10 no deben usar esa frase.
+Solo lo que se cumple en la configuración de producción (3 entitlements, con `network.client`):
+
+- **No hay código de red.** Ningún crate de red ni plugin Tauri de red; `std::net` existe solo en la sonda (`prueba_red.rs`), compilada únicamente con la feature `prueba-red`, que no va en producción. Es auditable en el código fuente.
+- **La interfaz no puede contactar orígenes externos:** la CSP no incluye ningún origen `http(s)` externo (solo `ipc:` y `http://ipc.localhost`), y no hay `fetch`/`XMLHttpRequest`/`WebSocket` en la interfaz.
+- **El sandbox limita el acceso a archivos** a lo que la persona elige (diálogo o arrastre).
+- **Código abierto** (AGPL-3.0-or-later): cualquiera puede revisarlo.
+- **Funciona en modo avión**, sin conexión.
+- **Verificable por un tercero:** un cortafuegos de aplicaciones (por ejemplo LuLu) muestra que NCS Lupa no intenta conectarse.
+
+**NO se promete que el sistema operativo bloquee la red de la app.** Con `network.client` (obligatorio porque WebKit no arranca sin él) macOS permite conexiones salientes; la garantía descansa en la ausencia de código de red, la CSP y la auditoría, no en el sandbox. Tampoco se promete bloqueo de red a nivel de sistema en textos, la web ni el informe.
 
 ## Salida literal (scripts/probar-sin-red.sh --sin-carpetas)
 
 ```
-== codesign -d --entitlements - (con sandbox) ==
+== codesign -d --entitlements - (sandbox de 2 claves) ==
 Executable=/Users/nicocuevas/ncs-build/ncs-lupa/target/prueba-red/sandbox/NCS Lupa.app/Contents/MacOS/ncs-lupa
 [Dict]
 	[Key] com.apple.security.app-sandbox
@@ -29,7 +37,20 @@ Executable=/Users/nicocuevas/ncs-build/ncs-lupa/target/prueba-red/sandbox/NCS Lu
 	[Value]
 		[Bool] true
 
-== Resultado CON sandbox ==
+== codesign -d --entitlements - (producción, 3 claves) ==
+Executable=/Users/nicocuevas/ncs-build/ncs-lupa/target/prueba-red/exploratorio/NCS Lupa.app/Contents/MacOS/ncs-lupa
+[Dict]
+	[Key] com.apple.security.app-sandbox
+	[Value]
+		[Bool] true
+	[Key] com.apple.security.files.user-selected.read-write
+	[Value]
+		[Bool] true
+	[Key] com.apple.security.network.client
+	[Value]
+		[Bool] true
+
+== Resultado CON sandbox, 2 claves (sin network.client) ==
 SIN RESULTADO (ver /Users/nicocuevas/Library/Containers/cl.ncsconsulting.lupa/Data/tmp/resultado-red.json.log)
 
 -- registro --
@@ -38,15 +59,15 @@ SIN RESULTADO (ver /Users/nicocuevas/Library/Containers/cl.ncsconsulting.lupa/Da
 == Resultado SIN sandbox (control) ==
 {"carpeta_arrastre":null,"carpeta_dialogo":null,"tcp":"abierto","webview":"abierto"}
 -- registro --
-[prueba-red] tcp: Ok(TcpStream { addr: 192.168.1.10:65304, peer: 1.1.1.1:443, fd: 6 })
+[prueba-red] tcp: Ok(TcpStream { addr: 192.168.1.10:65387, peer: 1.1.1.1:443, fd: 6 })
 [prueba-red] pagina: Started tauri://localhost/
 [prueba-red] pagina: Finished tauri://localhost/
 [prueba-red] webview: abierto
 
-== Resultado EXPLORATORIO (sandbox + network.client; solo informativo) ==
+== Resultado PRODUCCION (sandbox + network.client) ==
 {"carpeta_arrastre":null,"carpeta_dialogo":null,"tcp":"abierto","webview":"abierto"}
 -- registro --
-[prueba-red] tcp: Ok(TcpStream { addr: 192.168.1.10:65305, peer: 1.1.1.1:443, fd: 6 })
+[prueba-red] tcp: Ok(TcpStream { addr: 192.168.1.10:65392, peer: 1.1.1.1:443, fd: 6 })
 [prueba-red] pagina: Started tauri://localhost/
 [prueba-red] pagina: Finished tauri://localhost/
 [prueba-red] webview: abierto

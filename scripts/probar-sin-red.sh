@@ -18,8 +18,8 @@ CONTENEDOR="$HOME/Library/Containers/$ID/Data/tmp"
 SALIDA_CONTROL="$(mktemp -d)"
 APP_SANDBOX="$CARGO_TARGET_DIR/prueba-red/sandbox/NCS Lupa.app"
 APP_CONTROL="$CARGO_TARGET_DIR/prueba-red/control/NCS Lupa.app"
-APP_EXPLORA="$CARGO_TARGET_DIR/prueba-red/exploratorio/NCS Lupa.app"
-ENT_EXPLORA="$(mktemp -d)/Entitlements-exploratorio.plist"
+APP_PROD="$CARGO_TARGET_DIR/prueba-red/exploratorio/NCS Lupa.app"
+ENT_2CLAVES="$(mktemp -d)/Entitlements-2-claves.plist"
 
 # La CSP se relaja solo en este build (por --config, nunca en tauri.conf.json): el bloqueo lo debe dar el sistema.
 echo "== Compilando con la feature prueba-red (CSP relajada solo aquí) =="
@@ -27,21 +27,23 @@ echo "== Compilando con la feature prueba-red (CSP relajada solo aquí) =="
   --config '{"app":{"security":{"csp":null}}}' >&2)
 APP_BUILD="$(ls -d "$CARGO_TARGET_DIR"/release/bundle/macos/*.app | head -1)"
 
-rm -rf "$CARGO_TARGET_DIR/prueba-red"; mkdir -p "$(dirname "$APP_SANDBOX")" "$(dirname "$APP_CONTROL")" "$(dirname "$APP_EXPLORA")"
-cp -R "$APP_BUILD" "$APP_SANDBOX"; cp -R "$APP_BUILD" "$APP_CONTROL"; cp -R "$APP_BUILD" "$APP_EXPLORA"
+rm -rf "$CARGO_TARGET_DIR/prueba-red"; mkdir -p "$(dirname "$APP_SANDBOX")" "$(dirname "$APP_CONTROL")" "$(dirname "$APP_PROD")"
+cp -R "$APP_BUILD" "$APP_SANDBOX"; cp -R "$APP_BUILD" "$APP_CONTROL"; cp -R "$APP_BUILD" "$APP_PROD"
 
-echo "== Firma ad hoc: con sandbox (entitlements + hardened runtime) =="
-codesign --force --deep -s - --options runtime --entitlements "$ENT" "$APP_SANDBOX"
+echo "== Firma ad hoc: con sandbox (hardened runtime) =="
 echo "== Firma ad hoc: control SIN sandbox (hardened runtime, sin entitlements) =="
 codesign --force --deep -s - --options runtime "$APP_CONTROL"
 
-# Variante exploratoria (NO es la configuración final): las mismas dos claves más network.client, para ver si la
-# vista web solo arranca con ese permiso.
-sed 's|</dict>|  <key>com.apple.security.network.client</key>\n  <true/>\n</dict>|' "$ENT" > "$ENT_EXPLORA"
-codesign --force --deep -s - --options runtime --entitlements "$ENT_EXPLORA" "$APP_EXPLORA"
+# Variante de demostración: solo las dos claves originales (sin network.client). La vista web no arranca así.
+# La de producción es Entitlements.plist (tres claves, con network.client).
+awk '/network.client/{getline; next} {print}' "$ENT" > "$ENT_2CLAVES"
+codesign --force --deep -s - --options runtime --entitlements "$ENT_2CLAVES" "$APP_SANDBOX"
+codesign --force --deep -s - --options runtime --entitlements "$ENT" "$APP_PROD"
 
-echo; echo "== codesign -d --entitlements - (con sandbox) =="
+echo; echo "== codesign -d --entitlements - (sandbox de 2 claves) =="
 codesign -d --entitlements - "$APP_SANDBOX" 2>&1 || true
+echo; echo "== codesign -d --entitlements - (producción, 3 claves) =="
+codesign -d --entitlements - "$APP_PROD" 2>&1 || true
 
 correr() { # $1 = app, $2 = archivo de resultado, resto = variables extra
   local app="$1" salida="$2"; shift 2
@@ -59,10 +61,10 @@ correr() { # $1 = app, $2 = archivo de resultado, resto = variables extra
 }
 
 mkdir -p "$CONTENEDOR"
-echo; echo "== Resultado CON sandbox =="
+echo; echo "== Resultado CON sandbox, 2 claves (sin network.client) =="
 correr "$APP_SANDBOX" "$CONTENEDOR/resultado-red.json"
 echo; echo "== Resultado SIN sandbox (control) =="
 correr "$APP_CONTROL" "$SALIDA_CONTROL/resultado-red.json" LUPA_PRUEBA_SALIDA="$SALIDA_CONTROL"
-echo; echo "== Resultado EXPLORATORIO (sandbox + network.client; solo informativo) =="
+echo; echo "== Resultado PRODUCCION (sandbox + network.client) =="
 rm -f "$CONTENEDOR/resultado-red.json"
-correr "$APP_EXPLORA" "$CONTENEDOR/resultado-red.json"
+correr "$APP_PROD" "$CONTENEDOR/resultado-red.json"
