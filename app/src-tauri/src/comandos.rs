@@ -15,6 +15,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 const EVENTO_PROGRESO: &str = "lupa://progreso";
 const EVENTO_TERMINADO: &str = "lupa://terminado";
+const EVENTO_FALLO: &str = "lupa://fallo";
 /// Separación mínima entre avisos de progreso, para no saturar la interfaz con miles de archivos.
 const INTERVALO: Duration = Duration::from_millis(50);
 
@@ -47,6 +48,30 @@ fn tomar(ocupado: &AtomicBool) -> Result<(), String> {
         .map_err(|_| "Ya hay un análisis en curso.".to_string())
 }
 
+const MSG_INFORME: &str = "No se pudo mostrar el informe. Pruebe con una carpeta más pequeña.";
+
+/// Resultado del hilo de análisis: `Ok(None)` es una cancelación (silenciosa); `Err` es un fallo con mensaje para la persona.
+fn desenlace(resultado: std::thread::Result<Informe>, cancelado: bool) -> Result<Option<Informe>, String> {
+    let inf = resultado.map_err(|_| "El análisis se interrumpió por un error inesperado. Vuelva a intentarlo.".to_string())?;
+    if cancelado {
+        return Ok(None);
+    }
+    // Si no se puede serializar (p. ej. una ruta que no es UTF-8), la interfaz nunca lo recibiría.
+    serde_json::to_string(&inf).map_err(|_| MSG_INFORME.to_string())?;
+    Ok(Some(inf))
+}
+
+/// Mensaje en español para un error de disco; nunca incluye el texto del sistema.
+fn mensaje_io(tipo: std::io::ErrorKind) -> &'static str {
+    use std::io::ErrorKind::*;
+    match tipo {
+        PermissionDenied | ReadOnlyFilesystem => "No hay permiso para guardar en esa ubicación. Elija otra carpeta.",
+        NotFound => "No se encontró la carpeta de destino. Elija otra ubicación.",
+        StorageFull | QuotaExceeded => "No hay espacio suficiente para guardar el archivo.",
+        _ => "No se pudo guardar el archivo.",
+    }
+}
+
 fn soltar(ocupado: &AtomicBool) {
     ocupado.store(false, Ordering::Release);
 }
@@ -71,13 +96,20 @@ pub fn analizar(app: AppHandle, estado: State<'_, Estado>, rutas: Vec<String>) -
             let _ = app.emit(EVENTO_PROGRESO, Avance::desde(p.hechos, p.total, &p.actual));
         };
         let resultado = catch_unwind(AssertUnwindSafe(|| analizar_rutas(&rutas, &avisar, &estado.cancelar)));
-        let informe = match resultado {
-            Ok(inf) if !estado.cancelar.load(Ordering::Acquire) => Some(inf),
-            _ => None,
-        };
-        *estado.informe.lock().unwrap_or_else(|e| e.into_inner()) = informe.clone();
-        soltar(&estado.ocupado);
-        let _ = app.emit(EVENTO_TERMINADO, informe);
+        match desenlace(resultado, estado.cancelar.load(Ordering::Acquire)) {
+            Ok(informe) => {
+                *estado.informe.lock().unwrap_or_else(|e| e.into_inner()) = informe.clone();
+                soltar(&estado.ocupado);
+                if app.emit(EVENTO_TERMINADO, informe).is_err() {
+                    let _ = app.emit(EVENTO_FALLO, MSG_INFORME);
+                }
+            }
+            Err(mensaje) => {
+                *estado.informe.lock().unwrap_or_else(|e| e.into_inner()) = None;
+                soltar(&estado.ocupado);
+                let _ = app.emit(EVENTO_FALLO, mensaje);
+            }
+        }
     });
     Ok(())
 }
@@ -89,11 +121,14 @@ pub fn cancelar(estado: State<'_, Estado>) {
 
 /// Escribe el último informe en `destino` (y en ningún otro lugar).
 fn exportar_con(informe: &Mutex<Option<Informe>>, formato: &str, destino: &str) -> Result<(), String> {
+    if destino.trim().is_empty() {
+        return Err("Elija dónde guardar el informe.".to_string());
+    }
     let guardia = informe.lock().unwrap_or_else(|e| e.into_inner());
     let inf = guardia.as_ref().ok_or_else(|| "Primero analice una carpeta.".to_string())?;
-    let texto = |s: String| std::fs::write(destino, s).map_err(|e| format!("No se pudo guardar el archivo: {e}"));
+    let texto = |s: String| std::fs::write(destino, s).map_err(|e| mensaje_io(e.kind()).to_string());
     match formato {
-        "pdf" => exportar::pdf(inf, Path::new(destino)),
+        "pdf" => exportar::pdf(inf, Path::new(destino)).map_err(|_| "No se pudo generar el PDF. Revise la ubicación elegida e intente de nuevo.".to_string()),
         "html" => texto(exportar::html(inf)),
         "csv" => texto(exportar::csv_hallazgos(inf)),
         "inventario" => texto(exportar::csv_inventario(inf)),
@@ -108,7 +143,7 @@ pub fn exportar(estado: State<'_, Estado>, formato: String, destino: String) -> 
 
 #[tauri::command]
 pub fn mostrar_en_carpeta(ruta: String) -> Result<(), String> {
-    tauri_plugin_opener::reveal_item_in_dir(ruta).map_err(|e| format!("No se pudo mostrar en la carpeta: {e}"))
+    tauri_plugin_opener::reveal_item_in_dir(ruta).map_err(|_| "No se pudo mostrar el archivo en la carpeta. Puede que se haya movido o borrado.".to_string())
 }
 
 #[cfg(test)]
@@ -159,5 +194,50 @@ mod pruebas {
         assert!(tomar(&o).is_err());
         soltar(&o);
         assert!(tomar(&o).is_ok());
+    }
+
+    #[test]
+    fn exportar_destino_vacio() {
+        let e = Mutex::new(Some(informe_vacio()));
+        assert_eq!(exportar_con(&e, "csv", "  "), Err("Elija dónde guardar el informe.".to_string()));
+    }
+
+    #[test]
+    fn exportar_error_de_disco_en_espanol_sin_texto_del_sistema() {
+        let e = Mutex::new(Some(informe_vacio()));
+        let m = exportar_con(&e, "csv", "/no/existe/carpeta/x.csv").unwrap_err();
+        assert_eq!(m, "No se encontró la carpeta de destino. Elija otra ubicación.");
+        assert!(!m.contains("os error") && !m.contains("No such file"));
+        use std::io::ErrorKind::*;
+        assert!(mensaje_io(PermissionDenied).contains("permiso"));
+        assert!(mensaje_io(StorageFull).contains("espacio"));
+        assert_eq!(mensaje_io(Other), "No se pudo guardar el archivo.");
+    }
+
+    #[test]
+    fn desenlace_cancelado_es_silencioso() {
+        assert!(matches!(desenlace(Ok(informe_vacio()), true), Ok(None)));
+    }
+
+    #[test]
+    fn desenlace_con_informe_normal() {
+        assert!(matches!(desenlace(Ok(informe_vacio()), false), Ok(Some(_))));
+    }
+
+    #[test]
+    fn desenlace_panico_es_fallo_con_mensaje() {
+        let r = std::panic::catch_unwind(|| -> Informe { panic!("x") });
+        let m = desenlace(r, false).unwrap_err();
+        assert!(m.starts_with("El análisis se interrumpió"));
+    }
+
+    #[test]
+    fn desenlace_informe_no_serializable_es_fallo() {
+        use ncs_lupa_core::modelo::{Nivel, ResultadoArchivo};
+        use std::os::unix::ffi::OsStrExt;
+        let mut inf = informe_vacio();
+        let ruta = PathBuf::from(std::ffi::OsStr::from_bytes(b"/x/\xff.pdf"));
+        inf.archivos.push(ResultadoArchivo { ruta, nivel: Nivel::Bajo, regla: String::new(), categorias: vec![], paginas_sin_texto: vec![] });
+        assert!(desenlace(Ok(inf), false).unwrap_err().contains("mostrar el informe"));
     }
 }

@@ -14,9 +14,14 @@ export async function analizar(rutas: string[], alAvanzar: (a: Avance) => void):
   const sueltos: UnlistenFn[] = [];
   try {
     let terminar!: (i: Informe | null) => void;
-    const fin = new Promise<Informe | null>((r) => (terminar = r));
+    let fallar!: (m: string) => void;
+    const fin = new Promise<Informe | null>((r, x) => {
+      terminar = r;
+      fallar = x;
+    });
     sueltos.push(await listen<Avance>("lupa://progreso", (e) => alAvanzar(e.payload)));
     sueltos.push(await listen<Informe | null>("lupa://terminado", (e) => terminar(e.payload)));
+    sueltos.push(await listen<string>("lupa://fallo", (e) => fallar(e.payload)));
     await invoke("analizar", { rutas });
     return await fin;
   } finally {

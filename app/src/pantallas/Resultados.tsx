@@ -2,7 +2,7 @@
 // Copyright (C) 2026 NCS Developer
 import { useMemo, useState } from "react";
 import {
-  filtrarArchivos, nombreDe, ordenarArchivos, textoMotivo, totalHallazgos,
+  archivosSinTexto, filtrarArchivos, nombreDe, ordenarArchivos, textoMotivo, totalHallazgos,
   type Archivo, type Columna, type Informe, type Nivel,
 } from "../datos";
 import { t } from "../i18n";
@@ -39,6 +39,7 @@ export function Resultados({ informe, alVolver }: Props) {
     () => ordenarArchivos(filtrarArchivos(informe.archivos, nivel, categoria), orden.columna, orden.ascendente),
     [informe, nivel, categoria, orden],
   );
+  const sinTexto = useMemo(() => archivosSinTexto(informe.archivos), [informe]);
   const cuenta = (n: Nivel) => informe.archivos.filter((a) => a.nivel === n).length;
   const detalle: Archivo | null = informe.archivos.find((a) => a.ruta === elegido) ?? null;
 
@@ -153,6 +154,24 @@ export function Resultados({ informe, alVolver }: Props) {
               </li>
             ))}
           </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="sin-texto-titulo">
+        <h2 id="sin-texto-titulo">{t("resultados.sin_texto")}</h2>
+        {sinTexto.length === 0 ? (
+          <p className="tenue">{t("resultados.sin_texto_vacio")}</p>
+        ) : (
+          <>
+            <p className="tenue">{t("resultados.sin_texto_ayuda")}</p>
+            <ul className="no-analizados">
+              {sinTexto.map(({ ruta, paginas }) => (
+                <li key={ruta}>
+                  <span title={ruta}>{nombreDe(ruta)}</span> — {t("resultados.sin_texto_fila", { paginas: paginas.join(", ") })}
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </section>
 

@@ -63,6 +63,11 @@
     "mostrar": "Mostrar en carpeta",
     "no_analizados": "Archivos que no se pudieron analizar",
     "no_analizados_vacio": "Todos los archivos compatibles se analizaron.",
+    "sin_texto": "Páginas sin texto",
+    "sin_texto_ayuda": "Pueden ser imágenes escaneadas: NCS Lupa no las lee y podrían contener datos personales.",
+    "sin_texto_vacio": "Todas las páginas tenían texto.",
+    "sin_texto_fila": "páginas {paginas}",
+    "error_mostrar": "No se pudo mostrar el archivo en la carpeta.",
     "aviso_otros": "Hay archivos de otros formatos que NCS Lupa no lee."
   },
   "exportar": {

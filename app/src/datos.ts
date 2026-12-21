@@ -66,3 +66,8 @@ export function ordenarArchivos(lista: Archivo[], columna: Columna, ascendente: 
   const v = [...lista].sort((a, b) => cmp(a, b) || a.ruta.localeCompare(b.ruta));
   return ascendente ? v : v.reverse();
 }
+
+/** Archivos con páginas sin texto (posibles imágenes escaneadas), para la lista general. */
+export function archivosSinTexto(lista: Archivo[]): { ruta: string; paginas: number[] }[] {
+  return lista.filter((a) => a.paginas_sin_texto.length > 0).map((a) => ({ ruta: a.ruta, paginas: a.paginas_sin_texto }));
+}

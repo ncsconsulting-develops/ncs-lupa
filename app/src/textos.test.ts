@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import es from "./locales/es.json";
 import { capasGarantias } from "./garantias";
 import { t } from "./i18n";
-import { filtrarArchivos, ordenarArchivos, textoUbicacion, type Archivo } from "./datos";
+import { archivosSinTexto, filtrarArchivos, ordenarArchivos, textoUbicacion, type Archivo } from "./datos";
 
 describe("garantías", () => {
   it("garantias_segun_verificacion: la capa del sistema solo aparece si está verificada", () => {
@@ -59,5 +59,13 @@ describe("tabla", () => {
     expect(ordenarArchivos(lista, "hallazgos", false).map((x) => x.ruta)).toEqual(["/x/b.pdf", "/x/a.csv", "/x/c.txt"]);
     expect(ordenarArchivos(lista, "archivo", true).map((x) => x.ruta)).toEqual(["/x/a.csv", "/x/b.pdf", "/x/c.txt"]);
     expect(ordenarArchivos(lista, "archivo", false)[0].ruta).toBe("/x/c.txt");
+  });
+});
+
+describe("páginas sin texto", () => {
+  it("lista general: solo archivos con páginas sin texto", () => {
+    const x = { ...a("/x/scan.pdf", "Bajo", []), paginas_sin_texto: [2, 5] };
+    expect(archivosSinTexto([...lista, x])).toEqual([{ ruta: "/x/scan.pdf", paginas: [2, 5] }]);
+    expect(archivosSinTexto(lista)).toEqual([]);
   });
 });
