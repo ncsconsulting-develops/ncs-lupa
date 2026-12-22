@@ -125,10 +125,9 @@ pub(crate) fn agrupar(items: Vec<(u32, String)>, ubic: fn(u32) -> Ubicacion) -> 
         if t.is_empty() {
             continue;
         }
-        // Un solo elemento más largo que el límite se parte en trozos.
-        let chars: Vec<char> = t.chars().collect();
-        for trozo in chars.chunks(MAX_FRAGMENTO) {
-            let l = trozo.len();
+        // Un solo elemento más largo que el límite se parte en trozos, en bordes naturales.
+        for trozo in partir(t) {
+            let l = trozo.chars().count();
             if !buf.is_empty() && largo + 1 + l > MAX_FRAGMENTO {
                 vaciar(&mut out, &mut buf, &mut largo, idx);
             }
@@ -138,12 +137,43 @@ pub(crate) fn agrupar(items: Vec<(u32, String)>, ubic: fn(u32) -> Ubicacion) -> 
                 buf.push('\n');
                 largo += 1;
             }
-            buf.extend(trozo);
+            buf.push_str(trozo);
             largo += l;
         }
     }
     vaciar(&mut out, &mut buf, &mut largo, idx);
     out
+}
+
+/// Ventana (en caracteres) al final del trozo donde se busca un borde natural de corte.
+const VENTANA_CORTE: usize = 300;
+
+/// Parte `texto` en trozos de a lo sumo `MAX_FRAGMENTO` caracteres sin perder ni repetir nada
+/// (concatenados reproducen la entrada). El corte se busca hacia atrás dentro de los últimos
+/// `VENTANA_CORTE` caracteres: primero tras un separador de celda `" | "`, luego tras un salto de
+/// línea y luego tras cualquier espacio en blanco; si no hay ninguno, corta duro. Así un valor
+/// (RUT, correo) no queda partido en dos trozos y sin detectar.
+pub(crate) fn partir(texto: &str) -> Vec<&str> {
+    let mut piezas = Vec::new();
+    let mut resto = texto;
+    while !resto.is_empty() {
+        let Some((fin, _)) = resto.char_indices().nth(MAX_FRAGMENTO) else {
+            piezas.push(resto);
+            break;
+        };
+        let desde = resto.char_indices().nth(MAX_FRAGMENTO - VENTANA_CORTE).map_or(0, |(i, _)| i);
+        let ventana = &resto[desde..fin];
+        let corte = ventana
+            .rfind(" | ")
+            .map(|i| i + 3)
+            .or_else(|| ventana.rfind('\n').map(|i| i + 1))
+            .or_else(|| ventana.char_indices().rev().find(|(_, c)| c.is_whitespace()).map(|(i, c)| i + c.len_utf8()))
+            .map_or(fin, |i| desde + i);
+        let (pieza, sigue) = resto.split_at(corte);
+        piezas.push(pieza);
+        resto = sigue;
+    }
+    piezas
 }
 
 /// Parte el texto de una fila en trozos de hasta `MAX_FRAGMENTO` caracteres. Cada trozo conserva
@@ -153,11 +183,52 @@ pub(crate) fn trocear_fila(ubicacion: &Ubicacion, texto: String, out: &mut Vec<F
         out.push(Fragmento { ubicacion: ubicacion.clone(), texto });
         return;
     }
-    let mut resto = texto.as_str();
-    while !resto.is_empty() {
-        let corte = resto.char_indices().nth(MAX_FRAGMENTO).map_or(resto.len(), |(i, _)| i);
-        let (trozo, sigue) = resto.split_at(corte);
+    for trozo in partir(&texto) {
         out.push(Fragmento { ubicacion: ubicacion.clone(), texto: trozo.to_string() });
-        resto = sigue;
+    }
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    fn verificar(t: &str) -> Vec<&str> {
+        let ps = partir(t);
+        assert_eq!(ps.concat(), t);
+        assert!(ps.iter().all(|p| !p.is_empty() && p.chars().count() <= MAX_FRAGMENTO));
+        ps
+    }
+
+    #[test]
+    fn corto_y_vacio() {
+        assert!(partir("").is_empty());
+        assert_eq!(verificar("hola"), vec!["hola"]);
+    }
+
+    #[test]
+    fn corta_en_espacio_multibyte() {
+        let t = "ñandú árbol ".repeat(600);
+        let ps = verificar(&t);
+        assert!(ps.len() >= 3);
+        assert!(ps.iter().take(ps.len() - 1).all(|p| p.ends_with(' ')));
+    }
+
+    #[test]
+    fn prefiere_separador_de_celda_y_luego_salto() {
+        let a = format!("{} | {}", "a".repeat(1900), "b ".repeat(300));
+        assert!(verificar(&a)[0].ends_with(" | "));
+        let b = format!("{}\n{}", "a b".repeat(600), "c d".repeat(600));
+        let ps = verificar(&b);
+        assert!(ps[0].ends_with(' ') || ps[0].ends_with('\n'));
+        let c = format!("{}\n{} {}", "a".repeat(1850), "b".repeat(100), "c".repeat(500));
+        assert!(verificar(&c)[0].ends_with('\n'));
+    }
+
+    #[test]
+    fn sin_espacios_corta_duro() {
+        let t = "ñ".repeat(5000);
+        let ps = verificar(&t);
+        assert_eq!(ps.len(), 3);
+        assert_eq!(ps[0].chars().count(), MAX_FRAGMENTO);
     }
 }

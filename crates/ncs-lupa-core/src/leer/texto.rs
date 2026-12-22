@@ -58,7 +58,9 @@ fn detectar_separador(t: &str) -> char {
     }
 }
 
-/// Largo máximo (en bytes) de un campo: pasado el tope se parte en otro campo.
+/// Largo (en bytes) desde el cual un campo entre comillas se da por mal cerrado: se sale del modo
+/// comillas y el resto sigue en el mismo campo, para no correr las columnas siguientes. El tope
+/// de memoria lo da `MAX_REGISTRO`.
 const MAX_CAMPO: usize = 20_000;
 /// Largo máximo (en bytes) de un registro: pasado el tope empieza otro registro.
 const MAX_REGISTRO: usize = 200_000;
@@ -84,12 +86,9 @@ impl Iterator for Registros<'_> {
                 campo.push(c);
                 break;
             }
-            if campo.len() >= MAX_CAMPO {
-                if entre_comillas {
-                    // Comilla sin cerrar: se la trata como suelta y se sigue leyendo con normalidad.
-                    entre_comillas = false;
-                }
-                campos.push(std::mem::take(&mut campo));
+            if campo.len() >= MAX_CAMPO && entre_comillas {
+                // Comilla sin cerrar: se la trata como suelta y se sigue leyendo con normalidad.
+                entre_comillas = false;
             }
             if entre_comillas {
                 if c == '"' {

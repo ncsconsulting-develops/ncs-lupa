@@ -257,3 +257,65 @@ fn csv_y_planilla_conservan_la_fila_al_trocear() {
     assert!(f.len() >= 3);
     assert!(f.iter().all(|x| matches!(&x.ubicacion, Ubicacion::Fila { fila: 2, .. })));
 }
+
+// ---------- Cortes de fragmento y campos CSV largos ----------
+
+fn ruts_hallados(fs: &[Fragmento]) -> usize {
+    let reglas = Reglas::cargar();
+    fs.iter().flat_map(|x| detectar(x, &reglas)).filter(|h| h.categoria == Categoria::Rut).count()
+}
+
+#[test]
+fn txt_linea_larga_no_parte_el_rut_en_el_corte() {
+    let rut = rut_valido(12345678);
+    // Se barre el relleno para que el RUT caiga a caballo del carácter 2000 en algún caso.
+    for relleno in 1985..2000 {
+        let mut t = "abcd ".repeat(relleno / 5);
+        t.push_str(&"x".repeat(relleno % 5));
+        if relleno % 5 > 0 {
+            t.pop();
+            t.push(' ');
+        }
+        t.push_str(&rut);
+        t.push(' ');
+        for _ in 0..600 {
+            t.push_str("lorem ");
+        }
+        let (_d, r) = tmp("a.txt", t.as_bytes());
+        let (f, _) = frags(leer(&r));
+        assert!(f.len() >= 2, "debía partirse");
+        assert_eq!(ruts_hallados(&f), 1, "relleno {relleno}");
+    }
+}
+
+#[test]
+fn csv_fila_con_muchas_celdas_no_parte_el_rut_en_el_corte() {
+    let rut = rut_valido(12345678);
+    for pad in 0..30 {
+        let n = 200;
+        let enc: Vec<String> = (0..n).map(|i| format!("C{i:03}")).collect();
+        let mut celdas: Vec<String> = (0..n).map(|_| "dato".to_string()).collect();
+        celdas[0] = "x".repeat(pad + 1);
+        // La celda con el RUT cae cerca del carácter 2000 de la fila.
+        celdas[152] = rut.clone();
+        let c = format!("{}\n{}\n", enc.join(","), celdas.join(","));
+        let (_d, r) = tmp("a.csv", c.as_bytes());
+        let (f, _) = frags(leer(&r));
+        assert!(f.len() >= 2, "debía partirse (pad {pad})");
+        assert_eq!(ruts_hallados(&f), 1, "pad {pad}");
+    }
+}
+
+#[test]
+fn csv_campo_largo_no_corre_las_columnas() {
+    let largo = "palabra ".repeat(3125); // 25.000 bytes
+    let c = format!("Notas,Telefono\n\"{largo}\",+56 9 1234 5678\n");
+    let (_d, r) = tmp("a.csv", c.as_bytes());
+    let (f, _) = frags(leer(&r));
+    let t = todo(&f);
+    assert!(t.contains("Telefono: +56 9 1234 5678"), "teléfono mal rotulado");
+    assert!(!t.contains("Notas: +56"));
+    let reglas = Reglas::cargar();
+    let hs: Vec<_> = f.iter().flat_map(|x| detectar(x, &reglas)).filter(|h| h.categoria == Categoria::Telefono).collect();
+    assert_eq!(hs.len(), 1, "{hs:?}");
+}
