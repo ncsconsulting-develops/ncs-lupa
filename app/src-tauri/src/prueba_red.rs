@@ -127,6 +127,8 @@ pub fn instalar(b: tauri::Builder<Wry>) -> tauri::Builder<Wry> {
     }
     b.invoke_handler(tauri::generate_handler![prueba_red_webview])
         .setup(|app| {
+            // Este setup reemplaza al de main.rs: se repite el ajuste de la ventana.
+            crate::ajustar_a_pantalla(app.handle());
             let _ = MANEJADOR.set(app.handle().clone());
             std::thread::spawn(medir_tcp);
             if con_carpetas() {
