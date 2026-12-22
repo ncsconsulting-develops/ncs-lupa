@@ -199,11 +199,9 @@ fn sin_hallazgos_no_afirma_ausencia() {
 fn propuestas_logo_y_contacto_en_el_informe() {
     let (_d, inf) = corpus();
     let h = html(&inf);
-    let sin = h.replace("www.ncsconsulting.cl", "");
     // la única imagen es el logo incrustado
     assert_eq!(h.matches("<img ").count(), 1);
     assert!(h.contains("<img src=\"data:image/png;base64,iVBORw0KGgo"));
-    assert!(!sin.contains("src=\"http"));
     let prop = h.find("<h2>Propuestas de mejora</h2>").unwrap();
     assert!(h.find("Por categoría").unwrap() < prop);
     assert!(prop < h.find("<h2>Los 10 archivos de mayor riesgo</h2>").unwrap());

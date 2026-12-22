@@ -22,7 +22,9 @@ pub const CONTACTO_TEXTO: &str = "NCS Consulting realiza diagnósticos y auditor
 /// Texto de la sección cuando ningún archivo tiene hallazgos.
 pub const SIN_HALLAZGOS: &str = "NCS Lupa no detectó datos personales en los archivos analizados. Puede haber datos que no reconoce (por ejemplo, en imágenes escaneadas o con formatos poco comunes). Si agrega documentos nuevos, vuelva a analizarlos.";
 
-const SENSIBLES: [Categoria; 7] = [
+/// Categorías del art. 16 para la propuesta 4. Distinta de `riesgo::SENSIBLES` a propósito: esa incluye
+/// «situación socioeconómica» (sube el nivel de riesgo), que tiene régimen propio y no debe disparar el texto de datos sensibles.
+const SENSIBLES_ART16: [Categoria; 7] = [
     Categoria::Salud,
     Categoria::Biometrico,
     Categoria::OrigenEtnico,
@@ -45,22 +47,27 @@ const P7: Propuesta = Propuesta { titulo: "Reduzca la identificación en las pla
 const P8: Propuesta = Propuesta { titulo: "Verifique el origen y el uso de sus listas de contacto.", texto: "Según la Ley 19.628 (art. 3), los datos se recolectan con fines específicos e informados, solo se usan para esos fines (o para fines compatibles) y deben limitarse a lo necesario. Si no puede indicar para qué los recogió ni informó a las personas, conviene depurar la lista." };
 const P9: Propuesta = Propuesta { titulo: "Revise a mano lo que NCS Lupa no pudo leer.", texto: "Los archivos protegidos o ilegibles y las páginas escaneadas pueden contener datos personales que este informe no muestra." };
 
+/// El texto «sin hallazgos» solo se muestra si se analizó algo; con cero archivos analizados podría leerse como un resultado limpio.
+pub fn muestra_sin_hallazgos(inf: &Informe) -> bool {
+    !inf.archivos.is_empty() && inf.archivos.iter().all(|a| a.categorias.is_empty())
+}
+
 /// Propuestas que corresponden al informe, en orden fijo.
 pub fn propuestas(inf: &Informe) -> Vec<Propuesta> {
     let hay_cat = |f: &dyn Fn(Categoria) -> bool| inf.archivos.iter().any(|a| a.categorias.iter().any(|c| f(c.categoria)));
     let alto = inf.archivos.iter().any(|a| a.nivel == Nivel::Alto);
     let medio = inf.archivos.iter().any(|a| a.nivel == Nivel::Medio);
-    let grande = inf
-        .archivos
-        .iter()
-        .any(|a| a.categorias.iter().any(|c| c.categoria == Categoria::Rut && c.distintos >= UMBRAL_RUT));
+    // El resumen agrupa por (categoría, confianza): se suman los RUT distintos del archivo, igual que en `riesgo`.
+    let grande = inf.archivos.iter().any(|a| {
+        a.categorias.iter().filter(|c| c.categoria == Categoria::Rut).map(|c| c.distintos).sum::<u64>() >= UMBRAL_RUT
+    });
     let sin_leer = !inf.no_analizados.is_empty() || inf.archivos.iter().any(|a| !a.paginas_sin_texto.is_empty());
 
     let condiciones = [
         (inf.archivos.iter().any(|a| !a.categorias.is_empty()), P1),
         (alto, P2),
         (alto || medio, P3),
-        (hay_cat(&|c| SENSIBLES.contains(&c)), P4),
+        (hay_cat(&|c| SENSIBLES_ART16.contains(&c)), P4),
         (hay_cat(&|c| c == Categoria::Nna), P5),
         (hay_cat(&|c| matches!(c, Categoria::Tarjeta | Categoria::CuentaBancaria)), P6),
         (grande, P7),
@@ -110,7 +117,7 @@ mod pruebas {
 
     #[test]
     fn sensibles_si_y_socioeconomico_no() {
-        for c in SENSIBLES {
+        for c in SENSIBLES_ART16 {
             let i = inf(vec![arch(Nivel::Bajo, vec![cat(c, 1)], vec![])]);
             assert!(propuestas(&i).contains(&P4), "{c:?}");
         }
@@ -154,6 +161,14 @@ mod pruebas {
     }
 
     #[test]
+    fn rut_masivos_suma_las_confianzas_del_archivo() {
+        let mut media = cat(Categoria::Rut, 25);
+        media.confianza = Confianza::Media;
+        let i = inf(vec![arch(Nivel::Alto, vec![cat(Categoria::Rut, 30), media], vec![])]);
+        assert!(propuestas(&i).contains(&P7));
+    }
+
+    #[test]
     fn contacto() {
         for c in [Categoria::Correo, Categoria::Telefono] {
             let i = inf(vec![arch(Nivel::Bajo, vec![cat(c, 1)], vec![])]);
@@ -172,6 +187,17 @@ mod pruebas {
         assert_eq!(propuestas(&p), vec![P9]);
         let n = inf(vec![arch(Nivel::SinHallazgos, vec![], vec![])]);
         assert!(!propuestas(&n).contains(&P9));
+    }
+
+    #[test]
+    fn nada_analizado_solo_propuesta_9_si_corresponde() {
+        assert!(propuestas(&inf(vec![])).is_empty());
+        assert!(!muestra_sin_hallazgos(&inf(vec![])));
+        let mut i = inf(vec![]);
+        i.no_analizados.push(("/r/x.pdf".into(), crate::modelo::Motivo::Protegido));
+        assert_eq!(propuestas(&i), vec![P9]);
+        assert!(!muestra_sin_hallazgos(&i));
+        assert!(muestra_sin_hallazgos(&inf(vec![arch(Nivel::SinHallazgos, vec![], vec![])])));
     }
 
     #[test]

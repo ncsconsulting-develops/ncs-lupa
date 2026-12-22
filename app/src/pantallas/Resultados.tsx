@@ -169,7 +169,8 @@ export function Resultados({ informe, alVolver }: Props) {
 
       <section aria-labelledby="propuestas-titulo">
         <h2 id="propuestas-titulo">{t("resultados.propuestas")}</h2>
-        {!informe.archivos.some((a) => a.categorias.length > 0) && <p className="tenue">{informe.sin_hallazgos}</p>}
+        {/* Los textos de propuestas, nota, sin hallazgos y contacto vienen del motor: una sola fuente para la app y el informe. */}
+        {!vacio && !informe.archivos.some((a) => a.categorias.length > 0) && <p className="tenue">{informe.sin_hallazgos}</p>}
         {informe.propuestas.length > 0 && (
           <>
             <ul className="propuestas">

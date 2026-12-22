@@ -5,7 +5,7 @@
 use super::*;
 use crate::analizar::top_riesgo;
 use crate::modelo::Categoria;
-use crate::propuestas::{propuestas, CONTACTO_TEXTO, CONTACTO_TITULO, NOTA_PROPUESTAS, SIN_HALLAZGOS};
+use crate::propuestas::{muestra_sin_hallazgos, propuestas, CONTACTO_TEXTO, CONTACTO_TITULO, NOTA_PROPUESTAS, SIN_HALLAZGOS};
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
@@ -116,7 +116,7 @@ pub fn html(inf: &Informe) -> String {
     // Propuestas de mejora
     h.push_str("<h2>Propuestas de mejora</h2>\n");
     let props = propuestas(inf);
-    if con.is_empty() {
+    if muestra_sin_hallazgos(inf) {
         let _ = writeln!(h, "<p>{}</p>", esc(SIN_HALLAZGOS));
     }
     for p in &props {
@@ -207,4 +207,17 @@ pub fn html(inf: &Informe) -> String {
         esc(PIE_2)
     );
     h
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::base64;
+
+    #[test]
+    fn base64_vectores_rfc4648() {
+        for (e, s) in [("", ""), ("f", "Zg=="), ("fo", "Zm8="), ("foo", "Zm9v"), ("foob", "Zm9vYg=="), ("fooba", "Zm9vYmE="), ("foobar", "Zm9vYmFy")] {
+            assert_eq!(base64(e.as_bytes()), s);
+        }
+        assert_eq!(base64(&[255, 255, 255, 0]), "////AA==");
+    }
 }
