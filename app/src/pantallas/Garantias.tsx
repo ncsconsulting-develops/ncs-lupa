@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { capasGarantias } from "../garantias";
 import { t } from "../i18n";
+import { LogoNcs } from "../LogoNcs";
 
 function Copiable({ texto, etiqueta }: { texto: string; etiqueta: string }) {
   const [copiado, setCopiado] = useState(false);
@@ -64,6 +65,10 @@ export function Garantias({ alVolver, terminado }: { alVolver: () => void; termi
       <p>{t("garantias.paso_codigo")}</p>
       <Copiable texto={t("garantias.url_codigo")} etiqueta={t("garantias.copiar_codigo")} />
       <p>{t("garantias.paso_avion")}</p>
+      <p className="firma-ncs">
+        <span className="tenue pequeno">{t("app.de_ncs")}</span>
+        <LogoNcs alto={28} />
+      </p>
     </section>
   );
 }

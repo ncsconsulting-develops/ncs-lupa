@@ -75,6 +75,9 @@ h1:focus { outline: none; }
 
 .app { display: flex; flex-direction: column; height: 100%; }
 .cabecera { display: flex; align-items: center; gap: 12px; padding: 10px 20px; background: var(--panel); border-bottom: 1px solid var(--borde); }
+.logo-ncs { color: #ffffff; display: block; }
+@media (prefers-color-scheme: light) { .logo-ncs { color: #0a1f44; } }
+.firma-ncs { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 32px 0 0; }
 .cabecera .lema { flex: 1; }
 .contenido { flex: 1; overflow: auto; padding: 24px 28px 40px; }
 h1 { font-size: 22px; font-weight: 600; margin: 0 0 8px; }

@@ -4,6 +4,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useEffect, useRef, useState } from "react";
 import { t } from "../i18n";
+import { LogoNcs } from "../LogoNcs";
 
 const EXTENSIONES = ["pdf", "docx", "xlsx", "xlsm", "xls", "ods", "csv", "txt"];
 
@@ -78,6 +79,10 @@ export function Inicio({ error, aviso, alElegir, alVerGarantias }: Props) {
       <button className="enlace" onClick={alVerGarantias}>
         {t("inicio.como_se")}
       </button>
+      <p className="firma-ncs">
+        <span className="tenue pequeno">{t("app.de_ncs")}</span>
+        <LogoNcs alto={24} />
+      </p>
     </section>
   );
 }

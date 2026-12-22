@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- NCS Lupa: lupa celeste (anillo del logo NCS) examinando un documento, sobre cuadrado oscuro de la familia NCS. -->
+  <defs>
+    <linearGradient id="fondo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14305e"/><stop offset="1" stop-color="#0A1F44"/></linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="230" fill="url(#fondo)"/>
+  <!-- documento -->
+  <path d="M236 150h310l186 186v538a40 40 0 0 1-40 40H236a40 40 0 0 1-40-40V190a40 40 0 0 1 40-40z" fill="#f4f6fa"/>
+  <path d="M546 150l186 186H586a40 40 0 0 1-40-40z" fill="#b9c4d6"/>
+  <g stroke="#9aa6ba" stroke-width="40" stroke-linecap="round">
+    <line x1="290" y1="400" x2="600" y2="400"/>
+    <line x1="290" y1="510" x2="520" y2="510"/>
+    <line x1="290" y1="620" x2="430" y2="620"/>
+    <line x1="290" y1="730" x2="400" y2="730"/>
+  </g>
+  <!-- lupa -->
+  <line x1="700" y1="700" x2="850" y2="850" stroke="#1565C0" stroke-width="96" stroke-linecap="round"/>
+  <circle cx="540" cy="540" r="204" fill="#00B8E6" fill-opacity=".22"/>
+  <circle cx="540" cy="540" r="204" fill="none" stroke="#00B8E6" stroke-width="64"/>
+  <!-- línea resaltada bajo el lente -->
+  <line x1="420" y1="540" x2="640" y2="540" stroke="#0A1F44" stroke-width="44" stroke-linecap="round"/>
+</svg>
