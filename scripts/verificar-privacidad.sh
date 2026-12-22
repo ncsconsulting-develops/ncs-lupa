@@ -57,9 +57,9 @@ else
   fi
 fi
 
-# 2. tokio no debe tener la feature `net` (macOS y el grafo por defecto).
+# 2. tokio no debe tener la feature `net` (macOS, Windows, Linux y el grafo por defecto).
 echo "[2/8] tokio sin la feature net"
-for destino in "" "aarch64-apple-darwin" "x86_64-apple-darwin"; do
+for destino in "" "aarch64-apple-darwin" "x86_64-apple-darwin" "x86_64-pc-windows-msvc" "aarch64-pc-windows-msvc" "x86_64-unknown-linux-gnu" "aarch64-unknown-linux-gnu"; do
   if [ -n "$destino" ]; then
     ARBOL="$(cargo tree -e features -i tokio --target "$destino" 2>&1)"
   else
