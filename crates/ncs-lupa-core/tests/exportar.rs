@@ -189,7 +189,30 @@ fn sin_hallazgos_no_afirma_ausencia() {
     };
     let h = html(&inf);
     assert!(h.contains("NCS Lupa no detectó datos personales con sus reglas. Esto no asegura que los archivos no los contengan."));
-    assert!(!h.contains("No se encontraron datos personales"));
+    // La sección de propuestas usa el texto fijado por el equipo; la advertencia de alcance sigue en «Por categoría».
+    assert!(h.contains("<h2>Propuestas de mejora</h2>"));
+    assert!(h.contains("No se encontraron datos personales en los archivos analizados. Si agrega documentos nuevos, vuelva a analizarlos."));
+}
+
+#[test]
+fn propuestas_logo_y_contacto_en_el_informe() {
+    let (_d, inf) = corpus();
+    let h = html(&inf);
+    let sin = h.replace("www.ncsconsulting.cl", "");
+    // la única imagen es el logo incrustado
+    assert_eq!(h.matches("<img ").count(), 1);
+    assert!(h.contains("<img src=\"data:image/png;base64,iVBORw0KGgo"));
+    assert!(!sin.contains("src=\"http"));
+    let prop = h.find("<h2>Propuestas de mejora</h2>").unwrap();
+    assert!(h.find("Por categoría").unwrap() < prop);
+    assert!(prop < h.find("<h2>Los 10 archivos de mayor riesgo</h2>").unwrap());
+    assert!(h.contains("<b>Arme su inventario de datos.</b>"));
+    assert!(h.contains("Estas propuestas son orientativas"));
+    // contacto al final, antes del pie
+    let c = h.find("<b>¿Necesita ir más allá?</b>").unwrap();
+    assert!(h.find("contacto@ncsconsulting.cl").unwrap() > c);
+    assert!(c < h.find(PIE1).unwrap());
+    assert!(h.rfind("Detalle por archivo").unwrap() < c);
 }
 
 #[test]
@@ -331,4 +354,18 @@ fn pdf_solo_escribe_en_el_destino() {
     pdf(&inf, &destino).unwrap();
     let nombres: Vec<_> = std::fs::read_dir(t.path()).unwrap().map(|e| e.unwrap().file_name()).collect();
     assert_eq!(nombres, vec![std::ffi::OsString::from("informe.pdf")]);
+}
+
+/// Genera informes de muestra del corpus ficticio para revisarlos a ojo.
+/// Uso: NCS_VISTAS=/ruta cargo test -p ncs-lupa-core --test exportar -- --ignored muestra_informes
+#[test]
+#[ignore = "genera archivos para revisión visual"]
+fn muestra_informes() {
+    let Some(dir) = std::env::var_os("NCS_VISTAS") else { return };
+    let dir = std::path::PathBuf::from(dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let corpus_dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/corpus-humo");
+    let inf = analizar(&[corpus_dir], &|_| {}, &AtomicBool::new(false));
+    std::fs::write(dir.join("informe-ejemplo.html"), html(&inf)).unwrap();
+    pdf(&inf, &dir.join("informe-ejemplo.pdf")).unwrap();
 }

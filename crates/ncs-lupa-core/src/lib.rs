@@ -7,6 +7,7 @@ pub mod detectar;
 pub mod exportar;
 pub mod leer;
 pub mod mascara;
+pub mod propuestas;
 pub mod modelo;
 pub mod reglas;
 pub mod riesgo;

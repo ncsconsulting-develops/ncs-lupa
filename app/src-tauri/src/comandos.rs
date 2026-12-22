@@ -5,6 +5,7 @@
 use ncs_lupa_core::analizar::{Progreso, analizar as analizar_rutas};
 use ncs_lupa_core::exportar;
 use ncs_lupa_core::modelo::Informe;
+use ncs_lupa_core::propuestas::{CONTACTO_TEXTO, CONTACTO_TITULO, NOTA_PROPUESTAS, Propuesta, SIN_HALLAZGOS, propuestas};
 use serde::Serialize;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
@@ -38,6 +39,25 @@ impl Avance {
     pub fn desde(hechos: u64, total: u64, ruta: &Path) -> Self {
         let actual = ruta.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         Avance { hechos, total, actual }
+    }
+}
+
+/// Lo que recibe la interfaz al terminar: el informe más las propuestas de mejora, con sus textos tal como salen del motor.
+#[derive(Serialize, Debug, Clone)]
+pub struct InformeUi {
+    #[serde(flatten)]
+    informe: Informe,
+    propuestas: Vec<Propuesta>,
+    nota_propuestas: &'static str,
+    sin_hallazgos: &'static str,
+    contacto_titulo: &'static str,
+    contacto_texto: &'static str,
+}
+
+impl InformeUi {
+    pub fn nuevo(informe: Informe) -> Self {
+        let propuestas = propuestas(&informe);
+        InformeUi { informe, propuestas, nota_propuestas: NOTA_PROPUESTAS, sin_hallazgos: SIN_HALLAZGOS, contacto_titulo: CONTACTO_TITULO, contacto_texto: CONTACTO_TEXTO }
     }
 }
 
@@ -100,7 +120,7 @@ pub fn analizar(app: AppHandle, estado: State<'_, Estado>, rutas: Vec<String>) -
             Ok(informe) => {
                 *estado.informe.lock().unwrap_or_else(|e| e.into_inner()) = informe.clone();
                 soltar(&estado.ocupado);
-                if app.emit(EVENTO_TERMINADO, informe).is_err() {
+                if app.emit(EVENTO_TERMINADO, informe.map(InformeUi::nuevo)).is_err() {
                     let _ = app.emit(EVENTO_FALLO, MSG_INFORME);
                 }
             }
@@ -152,6 +172,7 @@ pub fn mostrar_en_carpeta(ruta: String) -> Result<(), String> {
 mod pruebas {
     use super::*;
     use ncs_lupa_core::modelo::Informe;
+    use ncs_lupa_core::propuestas::{CONTACTO_TITULO, NOTA_PROPUESTAS, SIN_HALLAZGOS};
     use std::sync::Mutex;
 
     fn informe_vacio() -> Informe {
@@ -214,6 +235,15 @@ mod pruebas {
         assert!(mensaje_io(PermissionDenied).contains("permiso"));
         assert!(mensaje_io(StorageFull).contains("espacio"));
         assert_eq!(mensaje_io(Other), "No se pudo guardar el archivo.");
+    }
+
+    #[test]
+    fn informe_ui_lleva_propuestas_y_contacto() {
+        let v = serde_json::to_value(InformeUi::nuevo(informe_vacio())).unwrap();
+        assert!(v["archivos"].is_array() && v["propuestas"].is_array());
+        assert_eq!(v["contacto_titulo"], CONTACTO_TITULO);
+        assert_eq!(v["nota_propuestas"], NOTA_PROPUESTAS);
+        assert_eq!(v["sin_hallazgos"], SIN_HALLAZGOS);
     }
 
     #[test]

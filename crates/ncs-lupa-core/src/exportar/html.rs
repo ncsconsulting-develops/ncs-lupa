@@ -5,6 +5,7 @@
 use super::*;
 use crate::analizar::top_riesgo;
 use crate::modelo::Categoria;
+use crate::propuestas::{propuestas, CONTACTO_TEXTO, CONTACTO_TITULO, NOTA_PROPUESTAS, SIN_HALLAZGOS};
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
@@ -30,7 +31,28 @@ p{margin:3pt 0}table{border-collapse:collapse;width:100%}\
 th{text-align:left;background:#e8e8e8;padding:3pt;border:1px solid #bbb;font-size:9pt}\
 td{padding:3pt;border:1px solid #ccc;vertical-align:top;font-size:9pt}\
 .ej{font-size:8pt;color:#333}.aviso{margin-top:20pt;font-size:9pt;color:#333}.pie{margin-top:20pt;border-top:1px solid #999;padding-top:6pt;font-size:9pt}\
-.nivel-Alto{font-weight:bold;color:#a00000}.nivel-Medio{font-weight:bold;color:#8a5a00}.nivel-Bajo{color:#1a5a1a}";
+.logo{margin:0 0 8pt 0}.nota{font-size:8pt;color:#333}.contacto{margin-top:18pt;border:1px solid #bbb;padding:6pt}.nivel-Alto{font-weight:bold;color:#a00000}.nivel-Medio{font-weight:bold;color:#8a5a00}.nivel-Bajo{color:#1a5a1a}";
+
+/// Logo de NCS sin bajada, incrustado para que el informe siga siendo un solo archivo.
+/// Es el PNG (880 px de ancho) de `recursos/ncs-logo.svg`: el motor HTML de mupdf no dibuja SVG dentro de `<img>`.
+const LOGO_PNG: &[u8] = include_bytes!("../../recursos/ncs-logo.png");
+
+/// Base64 estándar (RFC 4648) con relleno; evita sumar una dependencia por un uso mínimo.
+fn base64(datos: &[u8]) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut o = String::with_capacity(datos.len().div_ceil(3) * 4);
+    for bloque in datos.chunks(3) {
+        let n = (bloque[0] as u32) << 16 | (*bloque.get(1).unwrap_or(&0) as u32) << 8 | *bloque.get(2).unwrap_or(&0) as u32;
+        for i in 0..4 {
+            if i <= bloque.len() {
+                o.push(T[(n >> (18 - 6 * i) & 63) as usize] as char);
+            } else {
+                o.push('=');
+            }
+        }
+    }
+    o
+}
 
 fn clase(n: Nivel) -> String {
     format!("nivel-{}", nivel_texto(n).replace(' ', "-"))
@@ -43,8 +65,11 @@ pub fn html(inf: &Informe) -> String {
     let _ = write!(
         h,
         "<!DOCTYPE html>\n<html lang=\"es\"><head><meta charset=\"utf-8\"><title>Informe NCS Lupa</title>\
-<style>{CSS}</style></head><body>\n<h1>Informe NCS Lupa</h1>\n\
+<style>{CSS}</style></head><body>\n\
+<p class=\"logo\"><img src=\"data:image/png;base64,{}\" height=\"28\" alt=\"NCS Consulting\"></p>\n\
+<h1>Informe NCS Lupa</h1>\n\
 <p>Fecha: {} · Versión: {}</p>\n<p class=\"aviso\">{}</p>\n",
+        base64(LOGO_PNG),
         esc(&inf.fecha),
         esc(&inf.version),
         esc(AVISO_NOMBRES)
@@ -86,6 +111,19 @@ pub fn html(inf: &Informe) -> String {
             let _ = writeln!(h, "<tr><td>{}</td><td>{cant}</td><td>{arch}</td></tr>", esc(c.nombre()));
         }
         h.push_str("</table>\n");
+    }
+
+    // Propuestas de mejora
+    h.push_str("<h2>Propuestas de mejora</h2>\n");
+    let props = propuestas(inf);
+    if con.is_empty() {
+        let _ = writeln!(h, "<p>{}</p>", esc(SIN_HALLAZGOS));
+    }
+    for p in &props {
+        let _ = writeln!(h, "<p><b>{}</b> {}</p>", esc(p.titulo), esc(p.texto));
+    }
+    if !props.is_empty() {
+        let _ = writeln!(h, "<p class=\"nota\">{}</p>", esc(NOTA_PROPUESTAS));
     }
 
     // Top 10
@@ -156,6 +194,8 @@ pub fn html(inf: &Informe) -> String {
         }
         h.push_str("</table>\n");
     }
+
+    let _ = writeln!(h, "<div class=\"contacto\"><p><b>{}</b> {}</p></div>", esc(CONTACTO_TITULO), esc(CONTACTO_TEXTO));
 
     let _ = write!(
         h,

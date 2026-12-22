@@ -38,6 +38,7 @@
     "vacio": "No se encontraron archivos que NCS Lupa pueda leer en lo que eligió. Revise los formatos admitidos (PDF, Word, Excel, CSV y texto) e intente con otra carpeta.",
     "vacio_boton": "Elegir otra carpeta",
     "resumen": "Resumen",
+    "propuestas": "Propuestas de mejora",
     "tarjeta": {
       "analizados": "Archivos analizados",
       "con_hallazgos": "Con hallazgos",

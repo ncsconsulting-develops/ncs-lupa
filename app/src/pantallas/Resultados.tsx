@@ -167,6 +167,23 @@ export function Resultados({ informe, alVolver }: Props) {
         </>
       )}
 
+      <section aria-labelledby="propuestas-titulo">
+        <h2 id="propuestas-titulo">{t("resultados.propuestas")}</h2>
+        {!informe.archivos.some((a) => a.categorias.length > 0) && <p className="tenue">{informe.sin_hallazgos}</p>}
+        {informe.propuestas.length > 0 && (
+          <>
+            <ul className="propuestas">
+              {informe.propuestas.map((p) => (
+                <li key={p.titulo}>
+                  <strong>{p.titulo}</strong> {p.texto}
+                </li>
+              ))}
+            </ul>
+            <p className="tenue pequeno">{informe.nota_propuestas}</p>
+          </>
+        )}
+      </section>
+
       <section aria-labelledby="no-analizados-titulo">
         <h2 id="no-analizados-titulo">{t("resultados.no_analizados")}</h2>
         {informe.no_analizados.length === 0 ? (
@@ -201,6 +218,10 @@ export function Resultados({ informe, alVolver }: Props) {
       </section>
 
       <Exportar />
+
+      <p className="tenue pequeno contacto">
+        <strong>{informe.contacto_titulo}</strong> {informe.contacto_texto}
+      </p>
     </section>
   );
 }

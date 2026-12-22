@@ -135,9 +135,11 @@ button.enlace-fila:hover { text-decoration: underline; }
 .nivel-SinHallazgos { color: var(--tenue); }
 .detalle { background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; padding: 12px 14px; }
 .ruta { word-break: break-all; font-size: 12px; margin: 0 0 8px; }
-.categorias, .ejemplos, .no-analizados { padding-left: 18px; margin: 6px 0; }
+.categorias, .ejemplos, .no-analizados, .propuestas { padding-left: 18px; margin: 6px 0; }
 .ejemplos { color: var(--tenue); }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+.propuestas li { margin: 6px 0; }
+.contacto { margin-top: 18px; }
 .no-analizados li { margin: 2px 0; word-break: break-all; }
 .exportar { margin-top: 8px; }
 

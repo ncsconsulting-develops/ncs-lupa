@@ -20,12 +20,22 @@ export interface Archivo {
   categorias: Resumen[];
   paginas_sin_texto: number[];
 }
+export interface Propuesta {
+  titulo: string;
+  texto: string;
+}
 export interface Informe {
   version: string;
   fecha: string;
   archivos: Archivo[];
   no_analizados: [string, Motivo][];
   otros_archivos: number;
+  /** Textos de las propuestas y del cierre: vienen del motor (única fuente). */
+  propuestas: Propuesta[];
+  nota_propuestas: string;
+  sin_hallazgos: string;
+  contacto_titulo: string;
+  contacto_texto: string;
 }
 export interface Avance {
   hechos: number;
