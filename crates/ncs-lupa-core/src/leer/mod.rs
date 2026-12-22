@@ -225,6 +225,20 @@ mod pruebas {
     }
 
     #[test]
+    fn separador_en_el_borde_de_la_ventana_y_al_final() {
+        // " | " que empieza justo en el carácter 1700 (inicio de la ventana).
+        let a = format!("{}{}{}", "a".repeat(MAX_FRAGMENTO - VENTANA_CORTE), " | ", "b".repeat(1000));
+        let ps = verificar(&a);
+        assert_eq!(ps[0].chars().count(), MAX_FRAGMENTO - VENTANA_CORTE + 3);
+        assert!(ps[0].ends_with(" | "));
+        // Separador que termina exactamente en el carácter 2000.
+        let b = format!("{}{}{}", "a".repeat(MAX_FRAGMENTO - 3), " | ", "b".repeat(1000));
+        let ps = verificar(&b);
+        assert_eq!(ps[0].chars().count(), MAX_FRAGMENTO);
+        assert!(ps[0].ends_with(" | "));
+    }
+
+    #[test]
     fn sin_espacios_corta_duro() {
         let t = "ñ".repeat(5000);
         let ps = verificar(&t);

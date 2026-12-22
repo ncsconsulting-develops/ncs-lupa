@@ -319,3 +319,22 @@ fn csv_campo_largo_no_corre_las_columnas() {
     let hs: Vec<_> = f.iter().flat_map(|x| detectar(x, &reglas)).filter(|h| h.categoria == Categoria::Telefono).collect();
     assert_eq!(hs.len(), 1, "{hs:?}");
 }
+
+#[test]
+fn csv_campo_entrecomillado_largo_con_coma_y_escape_tardios() {
+    // Coma pasados ~22.000 bytes y `""` pasados los 20.000: nada de eso debe correr columnas.
+    let mut campo = "palabra ".repeat(2500); // 20.000 bytes
+    campo.push_str("tramo \"\"citado\"\" ");
+    campo.push_str(&"palabra ".repeat(250));
+    campo.push_str("antes, despues ");
+    campo.push_str(&"palabra ".repeat(300));
+    assert!(campo.len() > 24_000 && campo.len() < 30_000);
+    let c = format!("Notas,Telefono\n\"{campo}\",+56 9 1234 5678\n");
+    let (_d, r) = tmp("a.csv", c.as_bytes());
+    let (f, _) = frags(leer(&r));
+    let t = todo(&f);
+    assert!(t.contains("Telefono: +56 9 1234 5678"), "teléfono mal rotulado");
+    assert!(t.contains("tramo \"citado\" ") && !t.contains("\"\""));
+    assert!(t.contains("antes, despues"));
+    assert_eq!(ruts_hallados(&f), 0);
+}

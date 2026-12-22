@@ -58,11 +58,10 @@ fn detectar_separador(t: &str) -> char {
     }
 }
 
-/// Largo (en bytes) desde el cual un campo entre comillas se da por mal cerrado: se sale del modo
-/// comillas y el resto sigue en el mismo campo, para no correr las columnas siguientes. El tope
-/// de memoria lo da `MAX_REGISTRO`.
-const MAX_CAMPO: usize = 20_000;
-/// Largo máximo (en bytes) de un registro: pasado el tope empieza otro registro.
+/// Largo máximo (en bytes) de un registro: pasado el tope empieza otro registro. Es la única cota
+/// de memoria: una comilla sin cerrar absorbe a lo sumo este tamaño en un campo (que igual se
+/// analiza) y el registro siguiente parte normal. Los campos no se cortan antes, para no correr
+/// las columnas siguientes.
 const MAX_REGISTRO: usize = 200_000;
 
 /// Registros CSV (RFC 4180): comillas dobles, `""` escapado, separadores y saltos dentro de comillas.
@@ -85,10 +84,6 @@ impl Iterator for Registros<'_> {
             if total > MAX_REGISTRO {
                 campo.push(c);
                 break;
-            }
-            if campo.len() >= MAX_CAMPO && entre_comillas {
-                // Comilla sin cerrar: se la trata como suelta y se sigue leyendo con normalidad.
-                entre_comillas = false;
             }
             if entre_comillas {
                 if c == '"' {
