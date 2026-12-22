@@ -1,10 +1,18 @@
 # NCS Lupa
 
-Programa de escritorio libre y gratuito para macOS que revisa documentos y señala dónde hay datos personales según
+Programa de escritorio libre y gratuito para macOS, Windows y Linux que revisa documentos y señala dónde hay datos personales según
 categorías de la Ley 21.719 de Chile (RUT, contacto, direcciones, datos financieros, datos sensibles, entre otros).
 Hecho por **NCS Developer**. Licencia AGPL-3.0-or-later.
 
-La versión compilada es solo para Macs con Apple Silicon (aarch64); no hay versión para Intel.
+Versiones compiladas:
+
+- **macOS**: Macs con Apple Silicon (aarch64), firmada con Developer ID y notarizada por Apple. No hay versión para Intel.
+- **Windows 10 y 11** (64 bits): instalador `.exe`, todavía sin certificado de firma de código. En Windows 11 para ARM
+  funciona por emulación (mupdf no compila para Windows ARM64 con MSVC).
+- **Linux** x86_64 y ARM64: `.deb` (Ubuntu/Debian) y AppImage. Requiere WebKitGTK 4.1.
+
+Los instaladores de Windows y Linux los compila GitHub Actions (`.github/workflows/multiplataforma.yml`); el de macOS
+se arma, firma y notariza en local con `scripts/empaquetar.sh`.
 
 NCS Lupa es una ayuda de revisión: marca coincidencias y las ordena por nivel de riesgo. No reemplaza la revisión de
 una persona ni constituye asesoría legal.
