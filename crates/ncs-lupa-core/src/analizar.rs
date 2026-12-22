@@ -183,13 +183,18 @@ pub fn top_riesgo(inf: &Informe, n: usize) -> Vec<&ResultadoArchivo> {
     v
 }
 
-/// `AAAA-MM-DD HH:MM` en hora local (libc `localtime_r`, segura entre hilos).
+/// `AAAA-MM-DD HH:MM` en hora local, con la variante segura entre hilos de cada sistema:
+/// `localtime_r` en macOS y Linux, `localtime_s` en Windows.
 fn fecha_local() -> String {
-    // SAFETY: `time` y `localtime_r` escriben solo en variables locales válidas.
+    // SAFETY: `time` y `localtime_r`/`localtime_s` escriben solo en variables locales válidas.
     let tm = unsafe {
         let t = libc::time(std::ptr::null_mut());
         let mut tm: libc::tm = std::mem::zeroed();
-        if libc::localtime_r(&t, &mut tm).is_null() {
+        #[cfg(not(windows))]
+        let fallo = libc::localtime_r(&t, &mut tm).is_null();
+        #[cfg(windows)]
+        let fallo = libc::localtime_s(&mut tm, &t) != 0;
+        if fallo {
             return String::new();
         }
         tm
