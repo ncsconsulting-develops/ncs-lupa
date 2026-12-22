@@ -144,7 +144,7 @@
       "csp": "La interfaz no puede contactar orígenes externos: su política de seguridad no admite ninguna dirección de internet.",
       "sandbox": "A confirmar: se espera que macOS limite el acceso de la aplicación a los archivos que usted elige con el diálogo o arrastrando. Puede revisar los permisos firmados con el comando de más abajo.",
       "abierto": "Es software libre (AGPL-3.0-or-later): cualquiera puede revisar el código.",
-      "avion": "A confirmar: debería funcionar sin conexión. Usted puede comprobarlo en modo avión.",
+      "avion": "Funciona sin conexión: no necesita internet. Usted puede comprobarlo en modo avión.",
       "cortafuegos": "Usted puede comprobarlo con un cortafuegos de aplicaciones, como LuLu: instálelo, analice y exporte, y revise si NCS Lupa intenta conectarse. Esta comprobación está por confirmar.",
       "sistema": "macOS permite revisar las conexiones de cada aplicación en Monitor de actividad > Red."
     },
@@ -153,7 +153,7 @@
     "comando_firma": "codesign -d --entitlements - \"/Applications/NCS Lupa.app\"",
     "paso_codigo": "Código fuente (cópielo en su navegador):",
     "url_codigo": "https://github.com/ncsconsulting-develops/ncs-lupa",
-    "paso_avion": "Prueba del modo avión (por confirmar): desactive el wifi y el cable de red, abra NCS Lupa y analice una carpeta. Debería obtener el mismo resultado.",
+    "paso_avion": "Prueba del modo avión: desactive el wifi y el cable de red, abra NCS Lupa y analice una carpeta. Obtendrá el mismo resultado.",
     "copiar": "Copiar",
     "copiado": "Copiado",
     "copiado_lector": "Copiado al portapapeles",

@@ -19,7 +19,7 @@ Solo lo que se cumple en la configuración de producción (3 entitlements, con `
 - **La interfaz no puede contactar orígenes externos:** la CSP no incluye ningún origen `http(s)` externo (solo `ipc:` y `http://ipc.localhost`), y no hay `fetch`/`XMLHttpRequest`/`WebSocket` en la interfaz.
 - **El sandbox limita el acceso a archivos** a lo que la persona elige (diálogo o arrastre) — a confirmar en la prueba de humo: la carpeta elegida por diálogo y por arrastre no se probó.
 - **Código abierto** (AGPL-3.0-or-later): cualquiera puede revisarlo.
-- **Funciona en modo avión**, sin conexión — a confirmar en la prueba de humo (pendiente).
+- **Funciona en modo avión**, sin conexión — comprobado el 2026-12-22 en la versión 0.1.0 notarizada (commit d030545): con el Wi-Fi apagado analizó y exportó con normalidad. Esto muestra que no necesita la red, no que nunca intente conectarse: eso lo confirma la prueba con un cortafuegos de aplicaciones (pendiente).
 - **Verificable por un tercero:** un cortafuegos de aplicaciones (por ejemplo LuLu) muestra que NCS Lupa no intenta conectarse.
 
 **NO se promete que el sistema operativo bloquee la red de la app.** Con `network.client` (obligatorio porque WebKit no arranca sin él) macOS permite conexiones salientes; la garantía descansa en la ausencia de código de red, la CSP y la auditoría, no en el sandbox. Tampoco se promete bloqueo de red a nivel de sistema en textos, la web ni el informe.

@@ -28,7 +28,9 @@ describe("garantías", () => {
     expect(es.inicio.local).toBe("Todo se analiza en este equipo. NCS Lupa no tiene código para conectarse a internet.");
     expect(es.garantias.capas.sin_codigo).toContain("no incluye código ni bibliotecas propias para conectarse a internet");
     for (const k of ["sandbox", "avion", "cortafuegos"] as const) expect(es.garantias.capas[k]).toMatch(/confirmar|comprobar/);
-    expect(es.garantias.paso_avion).toContain("por confirmar");
+    // Modo avión comprobado por Nico el 2026-12-22 (0.1.0 notarizada): el paso ya no va «por confirmar».
+    expect(es.garantias.paso_avion).toContain("Obtendrá el mismo resultado");
+    expect(es.garantias.capas.cortafuegos).toContain("por confirmar");
   });
   it("la capa del sistema sigue sin mostrarse mientras no esté verificada", () => {
     expect(capasGarantias()).not.toContain("sistema");

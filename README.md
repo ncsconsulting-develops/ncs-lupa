@@ -14,7 +14,7 @@ una persona ni constituye asesoría legal.
 - Analiza carpetas y archivos PDF, Word (.docx), planillas (.xlsx, .xlsm, .xls, .ods), .csv y .txt.
 - Detecta datos personales y los clasifica por categoría y nivel de riesgo. Los ejemplos que muestra van enmascarados.
 - Entrega un inventario por archivo y exporta el informe a HTML, PDF y CSV.
-- Está pensada para funcionar sin conexión: no necesita internet (a confirmar en la prueba de humo con el Wi-Fi apagado).
+- Funciona sin conexión: no necesita internet (comprobado el 2026-12-22 con el Wi-Fi apagado: analiza y exporta igual).
 
 ## Privacidad: lo que se puede verificar
 
