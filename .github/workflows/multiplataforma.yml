@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Compila NCS Lupa para Windows y Linux en GitHub Actions.
+# Windows solo x64: mupdf no compila para Windows ARM64 con MSVC; Windows 11 ARM ejecuta el x64 por emulación.
 # Solo genera artefactos para probar: no publica releases ni firma nada.
 # El instalador de macOS se sigue armando, firmando y notarizando en local (scripts/empaquetar.sh).
 name: Compilación Windows y Linux
@@ -55,9 +56,6 @@ jobs:
           - nombre: windows-x64
             so: windows-latest
             paquetes: msi,nsis
-          - nombre: windows-arm64
-            so: windows-11-arm
-            paquetes: msi,nsis
           - nombre: linux-x64
             so: ubuntu-22.04
             paquetes: deb,appimage
@@ -91,7 +89,8 @@ jobs:
         shell: bash
         run: |
           cd target/release/bundle
-          find . -type f \( -name '*.msi' -o -name '*.exe' -o -name '*.deb' -o -name '*.AppImage' \) -print0 \
+          # Solo los instaladores (no las herramientas que Tauri descarga en appimage/tools).
+          find . -mindepth 2 -maxdepth 2 -type f \( -name '*.msi' -o -name '*.exe' -o -name '*.deb' -o -name '*.AppImage' \) -print0 \
             | xargs -0 sha256sum | tee SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
