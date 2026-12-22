@@ -20,7 +20,7 @@ pub const CONTACTO_TITULO: &str = "¿Necesita ir más allá?";
 pub const CONTACTO_TEXTO: &str = "NCS Consulting realiza diagnósticos y auditorías técnicas de protección de datos personales en sus sistemas y procesos. Escríbanos a contacto@ncsconsulting.cl o visite www.ncsconsulting.cl.";
 
 /// Texto de la sección cuando ningún archivo tiene hallazgos.
-pub const SIN_HALLAZGOS: &str = "No se encontraron datos personales en los archivos analizados. Si agrega documentos nuevos, vuelva a analizarlos.";
+pub const SIN_HALLAZGOS: &str = "NCS Lupa no detectó datos personales en los archivos analizados. Puede haber datos que no reconoce (por ejemplo, en imágenes escaneadas o con formatos poco comunes). Si agrega documentos nuevos, vuelva a analizarlos.";
 
 const SENSIBLES: [Categoria; 7] = [
     Categoria::Salud,

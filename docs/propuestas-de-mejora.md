@@ -27,8 +27,7 @@ Cierre de contacto (siempre, al final del informe, antes del pie):
 > **¿Necesita ir más allá?** NCS Consulting realiza diagnósticos y auditorías técnicas de protección de datos
 > personales en sus sistemas y procesos. Escríbanos a contacto@ncsconsulting.cl o visite www.ncsconsulting.cl.
 
-Si no hay ningún archivo con hallazgos, la sección muestra solo: «No se encontraron datos personales en los archivos
-analizados. Si agrega documentos nuevos, vuelva a analizarlos.» (más la nota 9 si corresponde).
+Si no hay ningún archivo con hallazgos, la sección muestra solo: «NCS Lupa no detectó datos personales en los archivos analizados. Puede haber datos que no reconoce (por ejemplo, en imágenes escaneadas o con formatos poco comunes). Si agrega documentos nuevos, vuelva a analizarlos.» (más la nota 9 si corresponde).
 
 ## Notas de revisión legal
 

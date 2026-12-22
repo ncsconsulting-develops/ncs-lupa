@@ -189,9 +189,10 @@ fn sin_hallazgos_no_afirma_ausencia() {
     };
     let h = html(&inf);
     assert!(h.contains("NCS Lupa no detectó datos personales con sus reglas. Esto no asegura que los archivos no los contengan."));
-    // La sección de propuestas usa el texto fijado por el equipo; la advertencia de alcance sigue en «Por categoría».
+    assert!(!h.contains("No se encontraron datos personales"));
+    // La sección de propuestas muestra el texto sin hallazgos, que no afirma ausencia.
     assert!(h.contains("<h2>Propuestas de mejora</h2>"));
-    assert!(h.contains("No se encontraron datos personales en los archivos analizados. Si agrega documentos nuevos, vuelva a analizarlos."));
+    assert!(h.contains(ncs_lupa_core::propuestas::SIN_HALLAZGOS));
 }
 
 #[test]
