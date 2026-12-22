@@ -99,6 +99,18 @@ Además, con LuLu instalado: analizar y exportar; cero intentos de conexión de 
 
 **La prueba de humo es una puerta obligatoria: ningún `.dmg` se distribuye antes de completarla y registrar el resultado.**
 
+## Cómo se publica una versión
+
+1. Subir la versión en `Cargo.toml`, `app/package.json` y `app/src-tauri/tauri.conf.json`, y agregar su entrada al
+   comienzo de `CHANGELOG.md`. `empaquetar.sh` se detiene si no coinciden.
+2. Confirmar los cambios y armar: `NOTARIZAR=1 bash scripts/empaquetar.sh`. Corre las pruebas y la guardia de
+   privacidad, notariza la app y el `.dmg`, y registra el commit en `SHA256SUMS`.
+3. Simular y publicar: `bash scripts/publicar.sh` y luego `PUBLICAR=1 bash scripts/publicar.sh`. Comprueba que el
+   `.dmg` sea del commit actual y esté notarizado, crea la etiqueta y la versión en GitHub, verifica lo subido
+   byte a byte y lo respalda en `instaladores/<versión>/` de la copia del repositorio en iCloud.
+4. Sitio: subir el `.dmg` y `SHA256SUMS` con `herramientas/subir-descarga.sh` de ncs-website y actualizar
+   versión, archivo, peso y SHA-256 en `lupa.php` y la versión del catálogo de developers.
+
 ## Licencia
 
 AGPL-3.0-or-later (texto completo en `LICENSE`). Componentes de terceros: `THIRD-PARTY-NOTICES.md`.
