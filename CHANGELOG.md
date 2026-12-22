@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 0.1.1 — 2026-12-22
+
+- La pantalla de garantías y el README indican que la app funciona sin conexión: se comprobó con el Wi-Fi apagado.
+
 ## 0.1.0 — 2026-12-21
 
 - Primera versión: análisis de PDF, Word, planillas, .csv y .txt en busca de datos personales (Ley 21.719), con

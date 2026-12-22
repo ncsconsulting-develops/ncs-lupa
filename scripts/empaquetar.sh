@@ -21,6 +21,17 @@ if ! git diff --quiet || ! git diff --cached --quiet || [[ -n "$(git ls-files --
 fi
 commit="$(git rev-parse HEAD)"
 
+# La versión debe ser la misma en Cargo.toml, package.json, tauri.conf.json y la primera entrada de CHANGELOG.md.
+v_cargo="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+v_npm="$(python3 -c 'import json;print(json.load(open("app/package.json"))["version"])')"
+v_tauri="$(python3 -c 'import json;print(json.load(open("app/src-tauri/tauri.conf.json"))["version"])')"
+v_log="$(sed -n 's/^## \([0-9][^ ]*\) .*/\1/p' CHANGELOG.md | head -1)"
+if [[ -z "$v_cargo" || "$v_cargo" != "$v_npm" || "$v_cargo" != "$v_tauri" || "$v_cargo" != "$v_log" ]]; then
+  echo "Versiones distintas: Cargo.toml=$v_cargo package.json=$v_npm tauri.conf.json=$v_tauri CHANGELOG.md=$v_log" >&2
+  exit 1
+fi
+echo "→ Versión $v_cargo (commit $commit)"
+
 export RUSTFLAGS="--remap-path-prefix=$HOME=~"
 perfil="ncs-pdf-notarizacion"
 notarizar="${NOTARIZAR:-}"
@@ -60,6 +71,16 @@ fi
 echo "→ Compilación"
 bundle="$CARGO_TARGET_DIR/release/bundle"
 rm -rf "$bundle/macos/NCS Lupa.app" "$bundle/dmg"
+# Un armado interrumpido puede dejar montada la imagen temporal de Tauri (rw.*.dmg): sin desmontarla, el siguiente falla.
+hdiutil info -plist | python3 -c '
+import plistlib, sys
+pref = sys.argv[1] + "/macos/rw."
+for img in plistlib.loads(sys.stdin.buffer.read()).get("images", []):
+    if img.get("image-path", "").startswith(pref):
+        devs = [e["dev-entry"] for e in img.get("system-entities", []) if "dev-entry" in e]
+        if devs: print(min(devs, key=len))
+' "$bundle" | while IFS= read -r dev; do hdiutil detach "$dev" -force -quiet || true; done || true
+rm -f "$bundle/macos/"rw.*.dmg
 (cd app && npx tauri build ${firma[@]+"${firma[@]}"})
 app="$bundle/macos/NCS Lupa.app"
 dmg="$(ls -1 "$bundle/dmg/"*.dmg | head -1)"
@@ -109,5 +130,7 @@ fi
 echo "→ SHA256SUMS"
 (cd "$(dirname "$dmg")" && { shasum -a 256 "$(basename "$dmg")"; echo "commit $commit"; } | tee SHA256SUMS)
 
+# El .app suelto queda indexado por Spotlight y aparece repetido en el Launchpad: lo que se entrega es el .dmg.
+rm -rf "$app"
 echo "$dmg"
 echo "Listo."
