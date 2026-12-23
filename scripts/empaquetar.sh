@@ -8,10 +8,18 @@
 # contraseña pasa por este script ni por la línea de comandos). Sin NOTARIZAR, el resultado queda sin notarizar.
 # Uso: bash scripts/empaquetar.sh            (sin notarizar)
 #      NOTARIZAR=1 bash scripts/empaquetar.sh
+#      ARQ=x86_64 NOTARIZAR=1 bash scripts/empaquetar.sh   (Mac Intel; por omisión, aarch64)
 set -euo pipefail
 raiz="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$raiz"
 source scripts/entorno.sh
+
+arq="${ARQ:-aarch64}"
+case "$arq" in
+  aarch64) destino=(); salida_cargo="$CARGO_TARGET_DIR/release" ;;
+  x86_64) destino=(--target x86_64-apple-darwin); salida_cargo="$CARGO_TARGET_DIR/x86_64-apple-darwin/release" ;;
+  *) echo "ARQ debe ser aarch64 o x86_64 (dice «$arq»)." >&2; exit 1 ;;
+esac
 
 # Un instalador solo se arma desde un árbol limpio: así el commit registrado en SHA256SUMS describe lo compilado.
 if ! git diff --quiet || ! git diff --cached --quiet || [[ -n "$(git ls-files --others --exclude-standard)" ]]; then
@@ -44,11 +52,11 @@ echo "→ Avisos de terceros y licencias"
 cargo deny check licenses
 
 echo "→ Pruebas"
-cargo test --workspace --quiet
+cargo test --workspace --quiet ${destino[@]+"${destino[@]}"}
 (cd app && npx vitest run)
 echo "→ Pruebas pesadas (release): planilla grande y estrés de mupdf"
-cargo test -p ncs-lupa-core --release --test analizar -- --ignored
-cargo test -p ncs-lupa-core --release --test estres_mupdf -- --ignored
+cargo test -p ncs-lupa-core --release ${destino[@]+"${destino[@]}"} --test analizar -- --ignored
+cargo test -p ncs-lupa-core --release ${destino[@]+"${destino[@]}"} --test estres_mupdf -- --ignored
 
 echo "→ Guardia de privacidad (fuentes)"
 bash scripts/verificar-privacidad.sh
@@ -69,7 +77,7 @@ if [[ -n "$notarizar" ]] && ! xcrun notarytool history --keychain-profile "$perf
 fi
 
 echo "→ Compilación"
-bundle="$CARGO_TARGET_DIR/release/bundle"
+bundle="$salida_cargo/bundle"
 rm -rf "$bundle/macos/NCS Lupa.app" "$bundle/dmg"
 # Un armado interrumpido puede dejar montada la imagen temporal de Tauri (rw.*.dmg): sin desmontarla, el siguiente falla.
 hdiutil info -plist | python3 -c '
@@ -81,7 +89,7 @@ for img in plistlib.loads(sys.stdin.buffer.read()).get("images", []):
         if devs: print(min(devs, key=len))
 ' "$bundle" | while IFS= read -r dev; do hdiutil detach "$dev" -force -quiet || true; done || true
 rm -f "$bundle/macos/"rw.*.dmg
-(cd app && npx tauri build ${firma[@]+"${firma[@]}"})
+(cd app && npx tauri build ${destino[@]+"${destino[@]}"} ${firma[@]+"${firma[@]}"})
 app="$bundle/macos/NCS Lupa.app"
 dmg="$(ls -1 "$bundle/dmg/"*.dmg | head -1)"
 
