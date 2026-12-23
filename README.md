@@ -6,7 +6,8 @@ Hecho por **NCS Developer**. Licencia AGPL-3.0-or-later.
 
 Versiones compiladas:
 
-- **macOS**: Macs con Apple Silicon (aarch64), firmada con Developer ID y notarizada por Apple. No hay versión para Intel.
+- **macOS 12 o posterior**: Apple Silicon (aarch64) e Intel (x64), firmadas con Developer ID y notarizadas por Apple.
+  La de Intel se arma con `ARQ=x86_64 NOTARIZAR=1 bash scripts/empaquetar.sh`.
 - **Windows 10 y 11** (64 bits): instalador `.exe`, todavía sin certificado de firma de código. En Windows 11 para ARM
   funciona por emulación (mupdf no compila para Windows ARM64 con MSVC).
 - **Linux** x86_64 y ARM64: `.deb` (Ubuntu/Debian) y AppImage. Requiere WebKitGTK 4.1.
